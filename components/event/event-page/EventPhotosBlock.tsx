@@ -163,17 +163,11 @@ export function EventPhotosBlock({
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-[var(--line)]">
         <div>
-          <div className="flex items-center gap-2 mb-1">
-            <span className="tech-index text-[var(--signal)]">SEC-04</span>
-            <span className="text-xs font-mono font-bold tracking-wider uppercase text-[var(--muted)]">
-              Galería & Espacio
-            </span>
-          </div>
-          <h2 className="text-2xl font-black font-display tracking-tight text-[var(--ink)]">
-            Registro Visual del Evento
+          <h2 className="text-xl font-bold font-display tracking-tight text-[var(--ink)]">
+            Galería del Evento
           </h2>
-          <p className="text-sm text-[var(--muted)] mt-0.5">
-            Fotos del recinto verificadas y momentos compartidos por los asistentes.
+          <p className="text-xs text-[var(--muted)] mt-1">
+            Fotos del recinto y momentos compartidos por los asistentes.
           </p>
         </div>
 
@@ -202,30 +196,30 @@ export function EventPhotosBlock({
       <div className="flex items-center gap-2 pt-4 pb-4">
         <button
           onClick={() => setActiveTab("all")}
-          className={`px-3 py-1.5 text-xs font-mono font-bold tracking-wider uppercase border transition-all ${
+          className={`px-3 py-1.5 text-xs font-sans font-semibold rounded-lg border transition-all ${
             activeTab === "all"
-              ? "bg-[var(--ink)] text-[var(--ground)] border-[var(--ink)]"
-              : "bg-[var(--paper)] text-[var(--muted)] border-[var(--line)] hover:text-[var(--ink)]"
+              ? "bg-[var(--ink)] text-[var(--ground)] border-[var(--ink)] shadow-2xs"
+              : "bg-[var(--paper)] text-[var(--muted)] border-[var(--line)] hover:text-[var(--ink)] hover:bg-black/5"
           }`}
         >
           Todas ({photos.length})
         </button>
         <button
           onClick={() => setActiveTab("venue")}
-          className={`px-3 py-1.5 text-xs font-mono font-bold tracking-wider uppercase border transition-all ${
+          className={`px-3 py-1.5 text-xs font-sans font-semibold rounded-lg border transition-all ${
             activeTab === "venue"
-              ? "bg-[var(--ink)] text-[var(--ground)] border-[var(--ink)]"
-              : "bg-[var(--paper)] text-[var(--muted)] border-[var(--line)] hover:text-[var(--ink)]"
+              ? "bg-[var(--ink)] text-[var(--ground)] border-[var(--ink)] shadow-2xs"
+              : "bg-[var(--paper)] text-[var(--muted)] border-[var(--line)] hover:text-[var(--ink)] hover:bg-black/5"
           }`}
         >
           El Recinto ({venuePhotos.length})
         </button>
         <button
           onClick={() => setActiveTab("community")}
-          className={`px-3 py-1.5 text-xs font-mono font-bold tracking-wider uppercase border transition-all ${
+          className={`px-3 py-1.5 text-xs font-sans font-semibold rounded-lg border transition-all ${
             activeTab === "community"
-              ? "bg-[var(--ink)] text-[var(--ground)] border-[var(--ink)]"
-              : "bg-[var(--paper)] text-[var(--muted)] border-[var(--line)] hover:text-[var(--ink)]"
+              ? "bg-[var(--ink)] text-[var(--ground)] border-[var(--ink)] shadow-2xs"
+              : "bg-[var(--paper)] text-[var(--muted)] border-[var(--line)] hover:text-[var(--ink)] hover:bg-black/5"
           }`}
         >
           Comunidad ({communityPhotos.length})
@@ -234,7 +228,7 @@ export function EventPhotosBlock({
 
       {/* Grid */}
       {displayedPhotos.length === 0 ? (
-        <div className="py-12 text-center border-2 border-dashed border-[var(--line)] bg-[var(--ground)]/40 p-8 mt-2">
+        <div className="py-12 text-center rounded-xl border border-dashed border-[var(--line)] bg-[var(--ground)]/40 p-8 mt-2">
           <ImageIcon className="mx-auto text-[var(--muted)] mb-3" size={32} />
           <h3 className="font-display font-bold text-base text-[var(--ink)]">
             Aún no hay fotos en esta sección
@@ -251,7 +245,7 @@ export function EventPhotosBlock({
             <div
               key={photo.id}
               onClick={() => setSelectedPhoto(photo)}
-              className="group relative aspect-square bg-[var(--ground)] border border-[var(--ink)] overflow-hidden cursor-pointer hard-shadow hover:-translate-x-0.5 hover:-translate-y-0.5 transition-transform"
+              className="group relative aspect-square bg-[var(--ground)] rounded-xl border border-black/10 overflow-hidden cursor-pointer shadow-2xs hover:shadow-md hover:-translate-y-0.5 transition-all"
             >
               <NextImage
                 src={photo.url}
@@ -349,9 +343,9 @@ export function EventPhotosBlock({
       {/* Upload Preview & Caption Modal */}
       {showUploadModal && previewUrl && (
         <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="relative max-w-lg w-full bg-[var(--paper)] border-2 border-[var(--ink)] hard-shadow p-6">
+          <div className="relative max-w-lg w-full bg-[var(--paper)] rounded-2xl border border-black/10 shadow-xl p-6">
             <div className="flex items-center justify-between pb-4 border-b border-[var(--line)] mb-4">
-              <h3 className="font-display font-black text-lg text-[var(--ink)]">
+              <h3 className="font-display font-bold text-lg text-[var(--ink)]">
                 Publicar Fotografía
               </h3>
               <button
@@ -361,19 +355,19 @@ export function EventPhotosBlock({
                   setPreviewUrl(null);
                 }}
                 disabled={isUploading}
-                className="p-1 hover:bg-[var(--line)]"
+                className="p-1.5 rounded-lg hover:bg-[var(--line)]"
               >
                 <X size={18} />
               </button>
             </div>
 
-            <div className="relative aspect-video w-full bg-[var(--ground)] border border-[var(--ink)] mb-4 overflow-hidden">
+            <div className="relative aspect-video w-full bg-[var(--ground)] rounded-xl border border-black/10 mb-4 overflow-hidden">
               <NextImage src={previewUrl} alt="Vista previa" fill className="object-contain" />
             </div>
 
             <div className="space-y-4">
               <div>
-                <label className="block text-xs font-mono font-bold uppercase tracking-wider text-[var(--muted)] mb-1">
+                <label className="block text-xs font-sans font-semibold uppercase tracking-wider text-[var(--muted)] mb-1">
                   Leyenda / Descripción (opcional)
                 </label>
                 <input
@@ -381,7 +375,7 @@ export function EventPhotosBlock({
                   value={caption}
                   onChange={(e) => setCaption(e.target.value)}
                   placeholder="Ej: La terraza lista para la tarde..."
-                  className="w-full px-3 py-2 text-sm bg-[var(--paper)] border border-[var(--ink)] focus:outline-none focus:ring-1 focus:ring-[var(--signal)] font-sans"
+                  className="w-full px-3.5 py-2.5 text-sm bg-[var(--paper)] rounded-lg border border-black/15 focus:outline-none focus:border-[var(--signal)] font-sans"
                   maxLength={120}
                 />
               </div>

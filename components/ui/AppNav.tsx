@@ -1,5 +1,4 @@
 import type { Locale } from "@/i18n/config";
-import LanguageSelector from "./LanguageSelector";
 import ProfileDropdown, { type DropdownUser } from "@/components/ui/ProfileDropdown";
 import Link from "next/link";
 
@@ -25,10 +24,8 @@ export function AppNavLogo({
             href={href}
             className="flex items-center gap-2 text-ink no-underline group transition-transform active:scale-95"
           >
-            <span className="w-3 h-3 bg-signal inline-block rounded-none transition-transform group-hover:rotate-45" />
-            <span className="font-display text-2xl font-bold tracking-tight text-ink uppercase">
-              Invita
-            </span>
+            <span className="w-2.5 h-2.5 bg-signal inline-block rounded-full transition-transform group-hover:scale-125" />
+            <span className="font-display text-2xl font-bold tracking-tight text-ink">invita</span>
           </Link>
         </div>
         <div className="flex items-center gap-3">{trailing}</div>
@@ -39,7 +36,6 @@ export function AppNavLogo({
 
 export function AppTopNav({
   user,
-  onLocaleChange,
   href,
 }: {
   user: DropdownUser | null;
@@ -52,7 +48,6 @@ export function AppTopNav({
       href={href ?? (user ? "/dashboard" : "/")}
       trailing={
         <div className="flex items-center gap-3">
-          <LanguageSelector onLocaleChange={onLocaleChange} />
           {user ? (
             <ProfileDropdown user={user} />
           ) : (

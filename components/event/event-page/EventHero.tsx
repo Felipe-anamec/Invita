@@ -104,9 +104,9 @@ export function EventHero({
         >
           <h1
             style={{
-              fontSize: "36px",
-              fontWeight: 900,
-              letterSpacing: "-0.02em",
+              fontSize: "30px",
+              fontWeight: 700,
+              letterSpacing: "-0.015em",
               fontFamily: t.headingFont,
               color: t.heroText,
               textShadow: t.heroTextShadow,
@@ -120,9 +120,9 @@ export function EventHero({
               onSave={(v) => save("title", v)}
               placeholder={translate("eventTitle")}
               style={{
-                fontSize: "36px",
-                fontWeight: 900,
-                letterSpacing: "-0.02em",
+                fontSize: "30px",
+                fontWeight: 700,
+                letterSpacing: "-0.015em",
                 fontFamily: t.headingFont,
                 textAlign: "center",
               }}

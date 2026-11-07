@@ -280,13 +280,7 @@ export function DashboardClient({
 
       {/* 1. Header greeting */}
       <div style={{ marginBottom: "36px" }}>
-        <div className="flex items-center gap-2 mb-1">
-          <span className="tech-index text-[var(--signal)]">PANEL-01</span>
-          <span className="text-xs font-mono font-bold tracking-wider uppercase text-[var(--muted)]">
-            Gestión de Encuentros
-          </span>
-        </div>
-        <h1 className="font-display font-black text-3xl md:text-5xl text-[var(--ink)] tracking-tight mb-2">
+        <h1 className="font-display font-bold text-3xl md:text-4xl text-[var(--ink)] tracking-tight mb-2">
           {tr("welcome", { name: userName })}
         </h1>
         <p className="font-sans text-sm md:text-base text-[var(--muted)] m-0">
@@ -436,13 +430,13 @@ export function DashboardClient({
                   style={{ textDecoration: "none" }}
                 >
                   <div
-                    className="new-event-card border-2 border-dashed border-[var(--ink)] bg-[var(--paper)] flex flex-col items-center justify-center gap-2 p-6 cursor-pointer hard-shadow hover:-translate-x-0.5 hover:-translate-y-0.5 hover:bg-[var(--ground)] hover:border-[var(--signal)] text-[var(--ink)] transition-all"
+                    className="new-event-card rounded-2xl border-2 border-dashed border-black/15 bg-[var(--paper)] flex flex-col items-center justify-center gap-2 p-6 cursor-pointer shadow-xs hover:shadow-md hover:-translate-y-0.5 hover:bg-[var(--ground)] hover:border-[var(--signal)] text-[var(--ink)] transition-all"
                     style={{ aspectRatio: "16/9" }}
                   >
-                    <div className="w-10 h-10 border border-[var(--ink)] bg-[var(--ground)] flex items-center justify-center">
+                    <div className="w-10 h-10 rounded-xl border border-black/10 bg-[var(--ground)] flex items-center justify-center">
                       <Plus size={20} strokeWidth={2.5} />
                     </div>
-                    <span className="font-display font-black text-sm uppercase tracking-wider">
+                    <span className="font-display font-bold text-sm tracking-tight">
                       {tr("newEvent")}
                     </span>
                   </div>
@@ -855,16 +849,16 @@ function PillTab({ filter, active, label, count, onClick }: PillTabProps) {
   return (
     <button
       onClick={() => onClick(filter)}
-      className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-mono font-bold uppercase tracking-wider border transition-all ${
+      className={`inline-flex items-center gap-2 px-3.5 py-1.5 text-xs font-sans font-semibold rounded-lg border transition-all ${
         isActive
-          ? "bg-[var(--ink)] text-[var(--ground)] border-[var(--ink)] shadow-[2px_2px_0_var(--signal)]"
-          : "bg-[var(--paper)] text-[var(--muted)] border-[var(--line)] hover:text-[var(--ink)] hover:border-[var(--ink)]"
+          ? "bg-[var(--ink)] text-white border-[var(--ink)] shadow-2xs"
+          : "bg-[var(--paper)] text-[var(--muted)] border-[var(--line)] hover:text-[var(--ink)] hover:bg-black/5"
       }`}
     >
       <span>{label}</span>
       <span
-        className={`px-1.5 py-0.2 rounded-xs text-[10px] font-mono ${
-          isActive ? "bg-[var(--signal)] text-white" : "bg-[var(--ground)] text-[var(--ink)]"
+        className={`px-1.5 py-0.5 rounded-full text-[10px] font-sans font-bold ${
+          isActive ? "bg-[var(--signal)] text-white" : "bg-black/5 text-[var(--muted)]"
         }`}
       >
         {count}
@@ -926,7 +920,7 @@ function EventCard({
   return (
     <div style={{ display: "flex", flexDirection: "column", width: "100%" }}>
       {/* 1. Cover Photo Area */}
-      <div className="relative w-full aspect-[16/9] border border-[var(--ink)] overflow-hidden hard-shadow hover:-translate-x-0.5 hover:-translate-y-0.5 transition-transform bg-[var(--paper)]">
+      <div className="relative w-full aspect-[16/9] border border-black/10 rounded-2xl overflow-hidden shadow-2xs hover:shadow-md hover:-translate-y-0.5 transition-all bg-[var(--paper)]">
         {/* Clickable Image Cover Link */}
         <Link
           href={`/e/${item.slug}`}
@@ -972,7 +966,7 @@ function EventCard({
         </Link>
 
         {/* Date Overlay (Top-Left) */}
-        <div className="absolute top-2.5 left-2.5 bg-[var(--paper)] text-[var(--ink)] border border-[var(--ink)] text-[10px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 z-10 pointer-events-none">
+        <div className="absolute top-2.5 left-2.5 bg-white/90 backdrop-blur-xs text-[var(--ink)] border border-black/10 rounded-lg text-[11px] font-sans font-semibold px-2.5 py-1 z-10 pointer-events-none shadow-2xs">
           {formatPartifulDate(item.startAt)}
         </div>
 

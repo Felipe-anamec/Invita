@@ -233,45 +233,45 @@ export function HostBar({
           top: "50%",
           transform: "translateY(-50%)",
           background: "var(--paper)",
-          borderLeft: "2px solid var(--ink)",
-          borderTop: "2px solid var(--ink)",
-          borderBottom: "2px solid var(--ink)",
-          borderTopLeftRadius: "0px",
-          borderBottomLeftRadius: "0px",
-          boxShadow: "-3px 3px 0 var(--ink)",
+          borderLeft: "1px solid rgba(28, 28, 26, 0.12)",
+          borderTop: "1px solid rgba(28, 28, 26, 0.12)",
+          borderBottom: "1px solid rgba(28, 28, 26, 0.12)",
+          borderTopLeftRadius: "16px",
+          borderBottomLeftRadius: "16px",
+          boxShadow: "-4px 0 24px -2px rgba(24, 24, 20, 0.08)",
           zIndex: 100,
           display: "flex",
           flexDirection: "column",
-          gap: "0px",
+          gap: "4px",
+          padding: "6px",
           overflow: "hidden",
         }}
       >
-        {actions.map(({ id, icon: Icon, label, href }, idx) => {
+        {actions.map(({ id, icon: Icon, label, href }) => {
           const isActive = activePanel === id;
           const sharedStyle: React.CSSProperties = {
             display: "flex",
             flexDirection: "column",
             alignItems: "center",
-            gap: "5px",
-            padding: "14px 18px",
-            borderBottom: idx < actions.length - 1 ? "1px solid var(--line)" : "none",
+            gap: "4px",
+            padding: "10px 12px",
+            borderRadius: "10px",
             textDecoration: "none",
             color: isActive ? "var(--signal)" : "var(--ink)",
-            fontSize: "10px",
-            fontWeight: 700,
+            fontSize: "11px",
+            fontWeight: 600,
             fontFamily: "inherit",
-            letterSpacing: "0.06em",
-            textTransform: "uppercase",
-            background: isActive ? "var(--ground)" : "transparent",
+            letterSpacing: "0.01em",
+            background: isActive ? "rgba(255, 75, 23, 0.08)" : "transparent",
             cursor: "pointer",
             border: "none",
-            transition: "background 0.12s, color 0.12s",
-            minWidth: "64px",
+            transition: "all 0.15s ease",
+            minWidth: "62px",
           };
           return href ? (
             <a key={id} href={href} style={sharedStyle}>
               <Icon size={18} strokeWidth={2} />
-              {label}
+              <span>{label}</span>
             </a>
           ) : (
             <button
@@ -279,14 +279,15 @@ export function HostBar({
               onClick={() => setActivePanel(activePanel === id ? null : id)}
               style={sharedStyle}
               onMouseEnter={(e) => {
-                if (!isActive) (e.currentTarget as HTMLElement).style.background = "var(--ground)";
+                if (!isActive)
+                  (e.currentTarget as HTMLElement).style.background = "rgba(28, 28, 26, 0.05)";
               }}
               onMouseLeave={(e) => {
                 if (!isActive) (e.currentTarget as HTMLElement).style.background = "transparent";
               }}
             >
               <Icon size={18} strokeWidth={2} />
-              {label}
+              <span>{label}</span>
             </button>
           );
         })}

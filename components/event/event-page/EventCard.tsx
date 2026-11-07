@@ -23,12 +23,12 @@ export function EventCard<T extends ElementType = "section">({
       {...props}
       style={{
         background: "var(--paper)",
-        border: "2px solid var(--ink)",
-        borderRadius: "0px",
+        border: "1px solid rgba(28, 28, 26, 0.1)",
+        borderRadius: "16px",
         padding: flush ? 0 : "24px",
         marginBottom: "16px",
         backdropFilter: "none",
-        boxShadow: "3px 3px 0 var(--ink)",
+        boxShadow: "0 4px 20px -2px rgba(24, 24, 20, 0.05), 0 2px 6px -1px rgba(24, 24, 20, 0.03)",
         ...(flush ? { overflow: "hidden" } : {}),
         ...style,
       }}

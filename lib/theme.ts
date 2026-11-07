@@ -14,24 +14,24 @@ export type BaseTheme = "DARK" | "SOFT" | "BOLD";
 
 // Single source of truth for the app shell (non-event pages: dashboard, auth, home)
 export const APP_SHELL = {
-  pageBg: "#e9e9e5",
+  pageBg: "#f5f4ef",
   accent: "#ff4b17",
-  accentSecondary: "#11110f",
-  textPrimary: "#11110f",
+  accentSecondary: "#1c1c1a",
+  textPrimary: "#1c1c1a",
   textSecondary: "#4a4a45",
-  textMuted: "#6b6b66",
+  textMuted: "#6e6e66",
   textTertiary: "#8c8c85",
-  navBorder: "rgba(17, 17, 15, 0.15)",
-  cardBg: "#f7f7f3",
-  cardBg2: "#ffffff",
-  cardBorder: "rgba(17, 17, 15, 0.2)",
-  cardRadius: "4px",
-  itemRadius: "4px",
-  authCardRadius: "6px",
+  navBorder: "rgba(28, 28, 26, 0.08)",
+  cardBg: "#ffffff",
+  cardBg2: "#fafaf7",
+  cardBorder: "rgba(28, 28, 26, 0.1)",
+  cardRadius: "16px",
+  itemRadius: "10px",
+  authCardRadius: "16px",
   inputBg: "#ffffff",
-  inputBorder: "#11110f",
-  inputRadius: "4px",
-  btnRadius: "4px",
+  inputBorder: "rgba(28, 28, 26, 0.15)",
+  inputRadius: "10px",
+  btnRadius: "10px",
 } as const;
 
 export const BASE_THEMES: {
@@ -871,31 +871,37 @@ export function resolveTheme(
     // to transparent so any stray inline `style={{ background: t.pageBg }}` is harmless.
     pageBg: "var(--ground)",
     pageDecoration: "none" as ResolvedTheme["pageDecoration"],
-    // Card styling — matches EventCard.tsx hard-shadow treatment
+    // Card styling — matches EventCard.tsx softened treatment
     cardBg: "var(--paper)",
     cardBgAlpha: 1,
-    cardBorder: "var(--ink)",
-    cardRadius: "0px",
-    cardShadow: "3px 3px 0 var(--ink)",
+    cardBorder: "rgba(28, 28, 26, 0.1)",
+    cardRadius: "16px",
+    cardShadow: "0 4px 20px -2px rgba(24, 24, 20, 0.05), 0 2px 6px -1px rgba(24, 24, 20, 0.03)",
     // Text
-    textPrimary: "#11110f",
+    textPrimary: "#1c1c1a",
     textSecondary: "#4a4a45",
-    textMuted: "#6b6b66",
+    textMuted: "#6e6e66",
+    // Hero text (title, date, byline placed on the page ground)
+    heroText: "#1c1c1a",
+    heroTextSecondary: "#4a4a45",
+    heroTextMuted: "#6e6e66",
+    heroTextShadow: "none",
+    heroScrim: undefined,
     // Inputs
     inputBg: "#ffffff",
-    inputBorder: "#11110f",
-    inputText: "#11110f",
-    inputPlaceholder: "#6b6b66",
+    inputBorder: "rgba(28, 28, 26, 0.15)",
+    inputText: "#1c1c1a",
+    inputPlaceholder: "#6e6e66",
     // Pills / chips
-    pillBg: "#f7f7f3",
-    pillBorder: "rgba(17,17,15,0.2)",
+    pillBg: "rgba(28, 28, 26, 0.04)",
+    pillBorder: "rgba(28, 28, 26, 0.08)",
     // Badge
-    badgeBg: "rgba(255,75,23,0.12)",
+    badgeBg: "rgba(255, 75, 23, 0.08)",
     badgeText: "#ff4b17",
     // Buttons
-    btnRadius: "0px",
-    btnFontWeight: "700",
-    btnTransform: "uppercase",
+    btnRadius: "10px",
+    btnFontWeight: "600",
+    btnTransform: "none",
     // Heading font: keep custom font if set, otherwise Invita display font
     headingFont: raw.headingFont !== "inherit" ? raw.headingFont : "var(--font-display)",
   };

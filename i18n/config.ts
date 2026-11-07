@@ -1,6 +1,6 @@
 import manifest from "@/messages/locales.json";
 export type Locale = keyof typeof manifest;
-export const DEFAULT_LOCALE: Locale = "en-US";
+export const DEFAULT_LOCALE: Locale = "es-ES";
 export const LOCALE_COOKIE = "rsvp-locale";
 export const locales = manifest as Record<
   Locale,

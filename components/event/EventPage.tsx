@@ -281,14 +281,15 @@ export function EventPage({
     gap: "6px",
     padding: "6px 14px",
     borderRadius: "100px",
-    fontSize: "13px",
+    fontSize: "12px",
     fontWeight: 600,
     cursor: "pointer",
     fontFamily: "inherit",
     transition: "all 0.2s ease",
-    background: t.cardBg,
-    border: isCustom ? `1.5px dashed ${t.accent}` : `1.5px solid ${t.accent}`,
-    color: t.accentText,
+    background: "var(--paper)",
+    border: isCustom ? "1.5px dashed rgba(28, 28, 26, 0.25)" : "1px solid rgba(28, 28, 26, 0.12)",
+    color: "var(--ink)",
+    boxShadow: "0 1px 2px rgba(0, 0, 0, 0.03)",
   });
 
   // Derived

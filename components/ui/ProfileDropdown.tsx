@@ -49,7 +49,7 @@ function MenuLink({
       onClick={onSelect}
       style={menuItemStyle}
       onMouseEnter={(event) => {
-        event.currentTarget.style.backgroundColor = "rgba(255, 255, 255, 0.05)";
+        event.currentTarget.style.backgroundColor = "rgba(28, 28, 26, 0.05)";
       }}
       onMouseLeave={(event) => {
         event.currentTarget.style.backgroundColor = "transparent";
@@ -68,7 +68,7 @@ function MenuButton({ children, onSelect }: { children: ReactNode; onSelect: () 
       onClick={onSelect}
       style={menuItemStyle}
       onMouseEnter={(event) => {
-        event.currentTarget.style.backgroundColor = "rgba(255, 255, 255, 0.05)";
+        event.currentTarget.style.backgroundColor = "rgba(28, 28, 26, 0.05)";
       }}
       onMouseLeave={(event) => {
         event.currentTarget.style.backgroundColor = "transparent";
@@ -212,9 +212,10 @@ export default function ProfileDropdown({ user }: { user: DropdownUser | null })
             padding: "8px",
             border: `1px solid ${APP_SHELL.cardBorder}`,
             borderRadius: "16px",
-            backgroundColor: "rgba(18, 18, 28, 0.95)",
+            backgroundColor: APP_SHELL.cardBg,
             backdropFilter: "blur(16px)",
-            boxShadow: "0 10px 30px rgba(0, 0, 0, 0.5), inset 0 1px 1px rgba(255, 255, 255, 0.05)",
+            boxShadow:
+              "0 10px 30px -4px rgba(24, 24, 20, 0.12), 0 4px 12px -2px rgba(24, 24, 20, 0.06)",
             display: "flex",
             flexDirection: "column",
             animation: "fadeIn 0.15s ease-out",
@@ -256,19 +257,20 @@ export default function ProfileDropdown({ user }: { user: DropdownUser | null })
                 {user.role !== "GUEST" && (
                   <span
                     style={{
-                      padding: "2px 6px",
+                      padding: "2px 8px",
                       border: `1px solid ${
-                        user.role === "ADMIN" ? "rgba(239, 68, 68, 0.3)" : "rgba(168, 85, 247, 0.3)"
+                        user.role === "ADMIN" ? "rgba(239, 68, 68, 0.2)" : "rgba(255, 75, 23, 0.2)"
                       }`,
                       borderRadius: "6px",
                       backgroundColor:
                         user.role === "ADMIN"
-                          ? "rgba(239, 68, 68, 0.15)"
-                          : "rgba(168, 85, 247, 0.15)",
-                      color: user.role === "ADMIN" ? "#f87171" : APP_SHELL.accent,
-                      fontSize: "9px",
-                      fontWeight: 800,
+                          ? "rgba(239, 68, 68, 0.08)"
+                          : "rgba(255, 75, 23, 0.08)",
+                      color: user.role === "ADMIN" ? "#ef4444" : APP_SHELL.accent,
+                      fontSize: "10px",
+                      fontWeight: 700,
                       textTransform: "uppercase",
+                      letterSpacing: "0.02em",
                     }}
                   >
                     {user.role === "ADMIN" ? t("adminRole") : t("hostRole")}

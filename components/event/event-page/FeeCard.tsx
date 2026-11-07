@@ -26,12 +26,11 @@ export function FeeCard({
     <div className="card-sheet p-5 mb-6 border-l-4 border-l-[var(--signal)]">
       <div className="flex items-center justify-between mb-2">
         <div className="flex items-center gap-2">
-          <div className="w-7 h-7 bg-[var(--signal)]/10 text-[var(--signal)] flex items-center justify-center border border-[var(--signal)]/30">
+          <div className="w-7 h-7 bg-[var(--signal)]/10 text-[var(--signal)] rounded-lg flex items-center justify-center border border-[var(--signal)]/20">
             <Coins size={15} />
           </div>
           <div>
-            <span className="tech-index text-[var(--signal)] text-[10px]">FIN-01</span>
-            <h3 className="font-mono text-xs font-bold uppercase tracking-wider text-[var(--ink)]">
+            <h3 className="font-sans text-xs font-bold text-[var(--ink)]">
               Aporte Sugerido / Cuota
             </h3>
           </div>
