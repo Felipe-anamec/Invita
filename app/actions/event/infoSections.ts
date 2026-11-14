@@ -88,7 +88,9 @@ export async function removeInfoSection(sectionId: string) {
     where: { id: sectionId },
     include: { event: { select: { slug: true } } },
   });
-  if (!section) throw new Error(await eventActionMessage("forbidden"));
+  // A second click, or the undo timer racing the immediate flush, arrives after
+  // the row is already gone. That is a finished delete, not an auth failure.
+  if (!section) return { activityEvent: null };
   await assertHostOrCohost(section.eventId);
   await db.eventInfoSection.delete({ where: { id: sectionId } });
   const activityEvent = await logActivity(

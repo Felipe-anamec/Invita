@@ -108,7 +108,24 @@ export async function addComment(rawInput: unknown, captchaToken?: string | null
     parentId = parent.id;
   }
 
-  if (!data.body?.trim() && !data.photoUrl && !data.gifUrl) {
+  let photoUrl: string | null = null;
+  if (data.photoUrl) {
+    const { claimCommentImage, commentAuthorKey } = await import("@/lib/comment-image-grant");
+    const authorKey = commentAuthorKey(session?.userId ?? null, data.guestEditToken ?? null);
+    if (!authorKey) {
+      return { success: false, error: await eventActionMessage("commentPhotoRejected") };
+    }
+    photoUrl = await claimCommentImage({
+      photoUrl: data.photoUrl,
+      eventId: data.eventId,
+      authorKey,
+    });
+    if (!photoUrl) {
+      return { success: false, error: await eventActionMessage("commentPhotoRejected") };
+    }
+  }
+
+  if (!data.body?.trim() && !photoUrl && !data.gifUrl) {
     return { success: false, error: await eventActionMessage("commentRsvpRequired") };
   }
 
@@ -117,7 +134,7 @@ export async function addComment(rawInput: unknown, captchaToken?: string | null
       eventId: data.eventId,
       guestName,
       body: data.body || "",
-      photoUrl: data.photoUrl || null,
+      photoUrl,
       gifUrl: data.gifUrl || null,
       rsvpId,
       parentId,
@@ -125,7 +142,7 @@ export async function addComment(rawInput: unknown, captchaToken?: string | null
   });
 
   // Log comment activity
-  const bodyPreview = (data.body || (data.photoUrl ? "[Foto]" : "[GIF]")).slice(0, 30);
+  const bodyPreview = (data.body || (photoUrl ? "[Foto]" : "[GIF]")).slice(0, 30);
   await logActivity(
     data.eventId,
     "comment_new",

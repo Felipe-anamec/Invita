@@ -98,6 +98,11 @@ export const AddRsvpSchema = z.object({
   status: z.enum(["GOING", "MAYBE", "NO"]),
   plusOneCount: z.number().int().min(0).max(10).default(0),
   plusOneGuestNames: z.array(z.string().trim().check(maxCodeUnits(100))).optional(),
+  feeLabel: z.string().trim().check(maxCodeUnits(40)).optional().nullable(),
+  plusOneFees: z
+    .array(z.string().trim().check(maxCodeUnits(40)))
+    .max(10)
+    .optional(),
   note: z.string().trim().check(maxCodeUnits(1000)).optional(),
   // SEC-38: cap answer length (parity with note/comment caps); keys are further
   // validated against the event's own rsvpFields in addRSVP/updateRSVP.
@@ -143,6 +148,11 @@ export const UpdateRsvpSchema = z.object({
   status: z.enum(["GOING", "MAYBE", "NO"]),
   plusOneCount: z.number().int().min(0).max(10).default(0),
   plusOneGuestNames: z.array(z.string().trim().check(maxCodeUnits(100))).optional(),
+  feeLabel: z.string().trim().check(maxCodeUnits(40)).optional().nullable(),
+  plusOneFees: z
+    .array(z.string().trim().check(maxCodeUnits(40)))
+    .max(10)
+    .optional(),
   note: z.string().trim().check(maxCodeUnits(1000)).optional(),
   // SEC-38: same caps as AddRsvpSchema.
   answers: z

@@ -1,3 +1,5 @@
+import { partyFeeRecord } from "@/lib/fees";
+
 // Serialization for the guest-list page. The stripping here is security
 // critical: the client component visually hides host-only fields, but anything
 // serialized into the RSC payload is readable by every visitor who inspects the
@@ -16,7 +18,9 @@ export type GuestListRsvpInput = {
   note: string | null;
   createdAt: Date;
   answers: { value: string; rsvpField: { label: string } }[];
-  plusOneGuests: { name: string }[];
+  feeLabel?: string | null;
+  feeAmount?: number | null;
+  plusOneGuests: { name: string; feeLabel?: string | null; feeAmount?: number | null }[];
   editToken: string;
   user: { avatarUrl: string | null } | null;
   checkIn?: { checkedInAt: Date; checkedInBy: string | null } | null;
@@ -33,6 +37,7 @@ export type SerializedGuestRsvp = {
   createdAt: string;
   answers: { label: string; value: string }[];
   plusOneGuests: string[];
+  feeSummary: string | null;
   editToken: string;
   user: { avatarUrl: string | null } | null;
   checkIn: { checkedInAt: string; checkedInBy: string | null } | null;
@@ -147,6 +152,9 @@ export function serializeGuestRsvp(r: GuestListRsvpInput, isHost: boolean): Seri
     createdAt: r.createdAt.toISOString(),
     answers: isHost ? r.answers.map((a) => ({ label: a.rsvpField.label, value: a.value })) : [],
     plusOneGuests: r.plusOneGuests.map((g) => g.name),
+    feeSummary:
+      partyFeeRecord([{ label: r.feeLabel, amount: r.feeAmount }, ...r.plusOneGuests])?.summary ??
+      null,
     editToken: isHost ? r.editToken : "",
     user: r.user,
     checkIn:

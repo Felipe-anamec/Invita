@@ -19,6 +19,7 @@ import { SaveEventSettingsSchema, HttpUrlSchema } from "@/lib/schemas";
 import bcrypt from "bcryptjs";
 import { getSession } from "@/lib/session";
 import { assertHost, assertHostOrCohost } from "./shared";
+import { parseFeeTiers } from "@/lib/fees";
 import { assertCaptcha } from "@/lib/captcha";
 import type { GuestRsvpDisplayFields } from "@/lib/guestRsvpDisplay";
 
@@ -66,6 +67,19 @@ export async function saveEventField(
     return "Event updated";
   })();
   logActivity(eventId, actType, detail).catch(logSafe("saveEventField"));
+  revalidatePath(`/e/${event.slug}`);
+}
+
+export async function saveFeeTiers(
+  eventId: string,
+  tiers: { label: string; amount: number }[],
+  captchaToken?: string | null
+) {
+  const event = await assertHostOrCohost(eventId);
+  await assertCaptcha("event_edit", captchaToken);
+  const clean = parseFeeTiers(tiers);
+  await db.event.update({ where: { id: eventId }, data: { feeTiers: clean } });
+  logActivity(eventId, "event_fee", "Tarifas en CLP actualizadas").catch(logSafe("saveFeeTiers"));
   revalidatePath(`/e/${event.slug}`);
 }
 
@@ -227,6 +241,7 @@ export async function saveEventSettings(
     where: { id: eventId },
     data: {
       ...rest,
+      guestsCanInvite: false,
       ...(passwordHash !== undefined ? { passwordHash } : {}),
       rsvpDeadline: rsvpDeadline
         ? new Date(rsvpDeadline)

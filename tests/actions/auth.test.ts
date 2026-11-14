@@ -8,7 +8,7 @@ vi.mock("@/i18n/server", async (importOriginal) => {
 
 const mocks = vi.hoisted(() => ({
   mockCreateMagicLink: vi.fn(),
-  mockRegisterHost: vi.fn(),
+  mockRegisterParticipant: vi.fn(),
   mockIsOpenRegistrationActive: vi.fn().mockResolvedValue(false),
   mockSendMagicLinkEmail: vi.fn().mockResolvedValue(undefined),
   mockSendMagicLinkSms: vi.fn().mockResolvedValue(undefined),
@@ -21,7 +21,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@/lib/db", () => ({ db: { user: { findUnique: mocks.mockRecipient } } }));
 vi.mock("@/lib/auth", () => ({
   createMagicLink: mocks.mockCreateMagicLink,
-  registerHost: mocks.mockRegisterHost,
+  registerParticipant: mocks.mockRegisterParticipant,
   isOpenRegistrationActive: mocks.mockIsOpenRegistrationActive,
 }));
 
@@ -163,13 +163,13 @@ describe("registerHostAction", () => {
     expect(result.success).toBe(false);
     expect(result.error).toContain("Too many registration attempts");
   });
-  it("delegates to registerHost with parsed email, name, inviteCode on success", async () => {
+  it("delegates to registerParticipant with parsed email, name, inviteCode on success", async () => {
     mocks.mockIsOpenRegistrationActive.mockResolvedValue(false);
-    mocks.mockRegisterHost.mockResolvedValue({ success: true });
+    mocks.mockRegisterParticipant.mockResolvedValue({ success: true });
 
     const result = await registerHostAction("joe@example.com", "Joe", "code123");
     expect(result.success).toBe(true);
-    expect(mocks.mockRegisterHost).toHaveBeenCalledWith("joe@example.com", "Joe", "code123");
+    expect(mocks.mockRegisterParticipant).toHaveBeenCalledWith("joe@example.com", "Joe", "code123");
   });
 
   it("fails when open registration is disabled and inviteCode is empty", async () => {
@@ -178,16 +178,16 @@ describe("registerHostAction", () => {
     const result = await registerHostAction("joe@example.com", "Joe", "");
     expect(result.success).toBe(false);
     expect(result.error).toContain("Invite code is required");
-    expect(mocks.mockRegisterHost).not.toHaveBeenCalled();
+    expect(mocks.mockRegisterParticipant).not.toHaveBeenCalled();
   });
 
   it("succeeds when open registration is enabled and inviteCode is empty", async () => {
     mocks.mockIsOpenRegistrationActive.mockResolvedValue(true);
-    mocks.mockRegisterHost.mockResolvedValue({ success: true });
+    mocks.mockRegisterParticipant.mockResolvedValue({ success: true });
 
     const result = await registerHostAction("joe@example.com", "Joe", "");
     expect(result.success).toBe(true);
-    expect(mocks.mockRegisterHost).toHaveBeenCalledWith("joe@example.com", "Joe", "");
+    expect(mocks.mockRegisterParticipant).toHaveBeenCalledWith("joe@example.com", "Joe", "");
   });
 
   describe("getClientIp headers priority", () => {

@@ -317,3 +317,70 @@ export async function registerHost(
   await linkRsvpsToUser(newUser.id);
   return { success: true };
 }
+
+export async function registerParticipant(
+  email: string,
+  name: string,
+  inviteCode: string
+): Promise<{ success: boolean; error?: string }> {
+  const t = await getRequestTranslator();
+  const normalizedEmail = email.toLowerCase().trim();
+  const openRegistration = await isOpenRegistrationActive();
+
+  async function inviteIsValid() {
+    const now = new Date();
+    const validCode = await db.hostInviteCode.findFirst({
+      where: {
+        code: inviteCode,
+        active: true,
+        AND: [{ OR: [{ expiresAt: null }, { expiresAt: { gt: now } }] }],
+      },
+    });
+    if (!validCode || (validCode.maxUses !== null && validCode.uses >= validCode.maxUses)) {
+      return null;
+    }
+    return validCode;
+  }
+
+  const existing = await db.user.findUnique({ where: { email: normalizedEmail } });
+  if (existing) {
+    if (existing.role === "HOST" || existing.role === "ADMIN") {
+      return { success: false, error: t("Ui.Errors.Auth.hostExists") };
+    }
+    if (!openRegistration) {
+      const validCode = await inviteIsValid();
+      if (!validCode) return { success: false, error: t("Ui.Errors.Auth.invalidInvite") };
+      await db.$transaction([
+        db.user.update({ where: { id: existing.id }, data: { name, role: "GUEST" } }),
+        db.hostInviteCode.update({
+          where: { id: validCode.id },
+          data: { uses: { increment: 1 } },
+        }),
+      ]);
+    } else {
+      await db.user.update({ where: { id: existing.id }, data: { name, role: "GUEST" } });
+    }
+    await linkRsvpsToUser(existing.id);
+    return { success: true };
+  }
+
+  if (!openRegistration) {
+    const validCode = await inviteIsValid();
+    if (!validCode) return { success: false, error: t("Ui.Errors.Auth.invalidInvite") };
+    const [created] = await db.$transaction([
+      db.user.create({ data: { email: normalizedEmail, name, role: "GUEST" } }),
+      db.hostInviteCode.update({
+        where: { id: validCode.id },
+        data: { uses: { increment: 1 } },
+      }),
+    ]);
+    await linkRsvpsToUser(created.id);
+    return { success: true };
+  }
+
+  const created = await db.user.create({
+    data: { email: normalizedEmail, name, role: "GUEST" },
+  });
+  await linkRsvpsToUser(created.id);
+  return { success: true };
+}

@@ -532,7 +532,13 @@ describe("updateRSVP", () => {
     expect(result).toEqual({ success: true });
     expect(mockRsvpUpdate).toHaveBeenCalledWith({
       where: { editToken: EDIT_TOKEN },
-      data: { status: "MAYBE", plusOneCount: 1, responded: true },
+      data: {
+        status: "MAYBE",
+        plusOneCount: 1,
+        feeLabel: null,
+        feeAmount: null,
+        responded: true,
+      },
     });
   });
 
@@ -593,7 +599,13 @@ describe("updateRsvpAsHost", () => {
     expect(result).toEqual({ success: true, rsvpId: "rsvp-1" });
     expect(mockRsvpUpdate).toHaveBeenCalledWith({
       where: { id: "rsvp-1" },
-      data: { status: "NO", plusOneCount: 0, responded: true },
+      data: {
+        status: "NO",
+        plusOneCount: 0,
+        feeLabel: null,
+        feeAmount: null,
+        responded: true,
+      },
     });
     expect(mockCheckInDeleteMany).toHaveBeenCalledWith({
       where: { rsvpId: "rsvp-1", eventId: EVENT_ID },
@@ -1029,6 +1041,12 @@ describe("removeInfoSection", () => {
   it("revalidates the event page", async () => {
     await removeInfoSection(SECTION_ID);
     expect(revalidatePath).toHaveBeenCalledWith(`/e/${EVENT_SLUG}`);
+  });
+
+  it("treats a section that is already gone as a finished delete", async () => {
+    mockInfoSectionFindUnique.mockResolvedValue(null);
+    await expect(removeInfoSection(SECTION_ID)).resolves.toEqual({ activityEvent: null });
+    expect(mockInfoSectionDelete).not.toHaveBeenCalled();
   });
 });
 

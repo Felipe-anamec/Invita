@@ -4,7 +4,7 @@ import { db } from "@/lib/db";
 import { cookies } from "next/headers";
 import { resolveLocale, LOCALE_COOKIE } from "@/i18n/config";
 import { getRequestTranslator } from "@/i18n/server";
-import { createMagicLink, registerHost, isOpenRegistrationActive } from "@/lib/auth";
+import { createMagicLink, registerParticipant, isOpenRegistrationActive } from "@/lib/auth";
 import { sendMagicLinkEmail } from "@/lib/email";
 import { sendMagicLinkSms } from "@/lib/sms";
 import { SendMagicLinkSchema, RegisterHostSchema } from "@/lib/schemas";
@@ -129,7 +129,7 @@ export async function registerHostAction(
     return { success: false, error: t("Ui.Errors.Auth.inviteRequired") };
   }
 
-  const result = await registerHost(email, name, inviteCode ?? "");
+  const result = await registerParticipant(email, name, inviteCode ?? "");
 
   if (result.success) {
     const link = await createMagicLink(email);

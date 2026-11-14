@@ -110,6 +110,8 @@ model Event {
   locationAddress String?
   virtualUrl      String?
   feeDescription  String?
+  // Tarifas en CLP: [{ "label": "General", "amount": 5000 }]
+  feeTiers        Json?
   capacity        Int?
   visibility      Visibility   @default(UNLISTED)
   hostId          String
@@ -119,8 +121,8 @@ model Event {
   rsvpDeadline           DateTime?
   allowEditAfterDeadline Boolean      @default(false)
   approvalRequired       Boolean      @default(false)
-  plusOneAllowed         Boolean      @default(false)
-  plusOneMax             Int          @default(1)
+  plusOneAllowed         Boolean      @default(true)
+  plusOneMax             Int          @default(9)
   plusOneNamesRequired   Boolean      @default(false)
   guestListVis           GuestListVis @default(ALL)
   guestSharingEnabled    Boolean      @default(true)
@@ -332,6 +334,8 @@ model RSVP {
   approved     Boolean    @default(true) // false when approvalRequired is on
   responded    Boolean    @default(true)
   note         String?
+  feeLabel     String?
+  feeAmount    Int?
   createdAt    DateTime   @default(now())
   updatedAt    DateTime   @updatedAt
   userId       String?
@@ -444,8 +448,10 @@ model NotificationSchedule {
 model PlusOneGuest {
   id     String @id @default(cuid())
   rsvpId String
-  name   String
-  order  Int    @default(0)
+  name      String
+  order     Int     @default(0)
+  feeLabel  String?
+  feeAmount Int?
 
   rsvp RSVP @relation(fields: [rsvpId], references: [id], onDelete: Cascade)
 

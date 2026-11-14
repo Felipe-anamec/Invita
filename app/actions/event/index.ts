@@ -52,6 +52,7 @@ export {
 } from "./infoSections";
 export {
   saveEventField,
+  saveFeeTiers,
   saveEventLocation,
   saveEventTheme,
   saveEventSettings,

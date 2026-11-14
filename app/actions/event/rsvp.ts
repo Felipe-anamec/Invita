@@ -20,6 +20,7 @@ import bcrypt from "bcryptjs";
 import { getSession } from "@/lib/session";
 import { assertHostOrCohost } from "./shared";
 import { assertCaptcha } from "@/lib/captcha";
+import { parseFeeTiers, resolveFeeChoice, type FeeTier } from "@/lib/fees";
 
 export async function verifyEventPassword(
   slug: string,
@@ -117,6 +118,37 @@ type RsvpAlertRecipient = {
 // alert is intentionally immune to the guest email_enabled channel toggle
 // (see Guest Messaging Channel Toggles, PR #181) while the SMS alert stays
 // behind sms_enabled inside sendHostRsvpAlertSms.
+function resolvePartyFees(
+  feeTiers: unknown,
+  status: string,
+  plusOneCount: number,
+  feeLabel: string | null | undefined,
+  plusOneFees: string[] | undefined
+): { ok: true; own: FeeTier | null; others: FeeTier[] } | { ok: false } {
+  const tiers = parseFeeTiers(feeTiers);
+  if (status !== "GOING" || tiers.length === 0) return { ok: true, own: null, others: [] };
+  const own = resolveFeeChoice(tiers, feeLabel ?? "");
+  const labels = plusOneFees ?? [];
+  if (!own || labels.length !== plusOneCount) return { ok: false };
+  const others: FeeTier[] = [];
+  for (const label of labels) {
+    const choice = resolveFeeChoice(tiers, label);
+    if (!choice) return { ok: false };
+    others.push(choice);
+  }
+  return { ok: true, own, others };
+}
+
+function allowedPlusOnes(
+  event: { plusOneAllowed?: boolean; plusOneMax?: number },
+  requested: number
+): number {
+  const count = Number.isInteger(requested) && requested > 0 ? requested : 0;
+  if (event.plusOneAllowed === false) return 0;
+  if (typeof event.plusOneMax === "number") return Math.min(count, Math.max(0, event.plusOneMax));
+  return Math.min(count, 10);
+}
+
 function sendHostRsvpAlerts(
   event: {
     id: string;
@@ -203,6 +235,9 @@ export async function addRSVP(rawInput: unknown, captchaToken?: string | null) {
       approvalRequired: true,
       rsvpDeadline: true,
       capacity: true,
+      plusOneAllowed: true,
+      plusOneMax: true,
+      feeTiers: true,
       startAt: true,
       endAt: true,
       timezone: true,
@@ -221,6 +256,15 @@ export async function addRSVP(rawInput: unknown, captchaToken?: string | null) {
     },
   });
   if (!event) return { success: false, error: await eventActionMessage("eventNotFound") };
+  const plusOneCount = allowedPlusOnes(event, data.plusOneCount);
+  const partyFees = resolvePartyFees(
+    event.feeTiers,
+    data.status,
+    plusOneCount,
+    data.feeLabel,
+    data.plusOneFees
+  );
+  if (!partyFees.ok) return { success: false, error: await eventActionMessage("feeRequired") };
   if (event.startAt <= new Date()) {
     return { success: false, error: await eventActionMessage("eventStarted") };
   }
@@ -277,7 +321,9 @@ export async function addRSVP(rawInput: unknown, captchaToken?: string | null) {
         data: {
           guestName: data.guestName,
           status: data.status,
-          plusOneCount: data.plusOneCount,
+          plusOneCount,
+          feeLabel: partyFees.own?.label ?? null,
+          feeAmount: partyFees.own?.amount ?? null,
           note: data.note || null,
           approved: !event.approvalRequired,
           responded: true,
@@ -291,7 +337,9 @@ export async function addRSVP(rawInput: unknown, captchaToken?: string | null) {
           guestEmail: data.guestEmail,
           guestPhone: data.guestPhone,
           status: data.status,
-          plusOneCount: data.plusOneCount,
+          plusOneCount,
+          feeLabel: partyFees.own?.label ?? null,
+          feeAmount: partyFees.own?.amount ?? null,
           note: data.note || null,
           approved: !event.approvalRequired,
           responded: true,
@@ -323,17 +371,27 @@ export async function addRSVP(rawInput: unknown, captchaToken?: string | null) {
     });
   }
 
-  if (data.plusOneGuestNames && data.plusOneGuestNames.length > 0) {
+  if (plusOneCount > 0 && data.plusOneGuestNames && data.plusOneGuestNames.length > 0) {
     await db.plusOneGuest.createMany({
-      data: data.plusOneGuestNames
-        .filter((n) => n.trim())
-        .map((name, order) => ({ rsvpId: rsvp.id, name: name.trim(), order })),
+      data: data.plusOneGuestNames.slice(0, plusOneCount).flatMap((name, order) => {
+        const trimmed = name.trim();
+        if (!trimmed) return [];
+        return [
+          {
+            rsvpId: rsvp.id,
+            name: trimmed,
+            order,
+            feeLabel: partyFees.others[order]?.label ?? null,
+            feeAmount: partyFees.others[order]?.amount ?? null,
+          },
+        ];
+      }),
     });
   }
 
   const statusText =
     data.status === "GOING" ? "going" : data.status === "MAYBE" ? "maybe" : "not going";
-  const plusStr = data.plusOneCount > 0 ? ` +${data.plusOneCount}` : "";
+  const plusStr = plusOneCount > 0 ? ` +${plusOneCount}` : "";
   const detail = data.note?.trim()
     ? `${data.guestName} is ${statusText}${plusStr}\n${data.note.trim()}`
     : `${data.guestName} is ${statusText}${plusStr}`;
@@ -367,7 +425,7 @@ export async function addRSVP(rawInput: unknown, captchaToken?: string | null) {
     {
       guestName: data.guestName,
       status: data.status,
-      plusOneCount: data.plusOneCount,
+      plusOneCount,
       note: data.note || null,
     },
     "addRSVP"
@@ -403,6 +461,9 @@ export async function updateRSVP(
           slug: true,
           title: true,
           capacity: true,
+          plusOneAllowed: true,
+          plusOneMax: true,
+          feeTiers: true,
           rsvpDeadline: true,
           startAt: true,
           endAt: true,
@@ -439,6 +500,15 @@ export async function updateRSVP(
   // Only a transition *into* GOING consumes a new seat; note edits or downgrades
   // on an already-GOING RSVP must not be blocked by the capacity gate.
   const transitioningToGoing = data.status === "GOING" && rsvp.status !== "GOING";
+  const plusOneCount = allowedPlusOnes(rsvp.event, data.plusOneCount);
+  const partyFees = resolvePartyFees(
+    rsvp.event.feeTiers,
+    data.status,
+    plusOneCount,
+    data.feeLabel,
+    data.plusOneFees
+  );
+  if (!partyFees.ok) return { success: false, error: await eventActionMessage("feeRequired") };
 
   const locked = await withEventCapacityLock(rsvp.eventId, async () => {
     if (rsvp.event.capacity && transitioningToGoing) {
@@ -466,7 +536,9 @@ export async function updateRSVP(
         data: {
           status: data.status,
           ...(data.guestName !== undefined && { guestName: data.guestName }),
-          plusOneCount: data.plusOneCount,
+          plusOneCount,
+          feeLabel: partyFees.own?.label ?? null,
+          feeAmount: partyFees.own?.amount ?? null,
           responded: true,
           ...(data.note !== undefined && { note: data.note || null }),
         },
@@ -474,11 +546,21 @@ export async function updateRSVP(
 
       if (data.plusOneGuestNames !== undefined) {
         await tx.plusOneGuest.deleteMany({ where: { rsvpId: rsvp.id } });
-        if (data.plusOneGuestNames.length > 0) {
+        if (plusOneCount > 0 && data.plusOneGuestNames.length > 0) {
           await tx.plusOneGuest.createMany({
-            data: data.plusOneGuestNames
-              .filter((n) => n.trim())
-              .map((name, order) => ({ rsvpId: rsvp.id, name: name.trim(), order })),
+            data: data.plusOneGuestNames.slice(0, plusOneCount).flatMap((name, order) => {
+              const trimmed = name.trim();
+              if (!trimmed) return [];
+              return [
+                {
+                  rsvpId: rsvp.id,
+                  name: trimmed,
+                  order,
+                  feeLabel: partyFees.others[order]?.label ?? null,
+                  feeAmount: partyFees.others[order]?.amount ?? null,
+                },
+              ];
+            }),
           });
         }
       }
@@ -525,7 +607,7 @@ export async function updateRSVP(
     // Same notifications and activity as a public-page RSVP (addRSVP); the
     // confirmation goes only to the contact already on the RSVP.
     const note = (data.note !== undefined ? data.note : rsvp.note)?.trim() || null;
-    const plusStr = data.plusOneCount > 0 ? ` +${data.plusOneCount}` : "";
+    const plusStr = plusOneCount > 0 ? ` +${plusOneCount}` : "";
     logActivity(
       rsvp.eventId,
       "rsvp_new",
@@ -557,11 +639,7 @@ export async function updateRSVP(
       },
       "updateRSVP"
     );
-    sendHostRsvpAlerts(
-      event,
-      { guestName, status: data.status, plusOneCount: data.plusOneCount, note },
-      "updateRSVP"
-    );
+    sendHostRsvpAlerts(event, { guestName, status: data.status, plusOneCount, note }, "updateRSVP");
   } else {
     logActivity(
       rsvp.eventId,
@@ -593,18 +671,38 @@ export async function updateRsvpAsHost(
     where: { id: rsvpId },
     include: {
       checkIn: { select: { id: true } },
-      event: { select: { id: true, slug: true, rsvpFields: { select: { id: true } } } },
+      event: {
+        select: {
+          id: true,
+          slug: true,
+          plusOneAllowed: true,
+          plusOneMax: true,
+          feeTiers: true,
+          rsvpFields: { select: { id: true } },
+        },
+      },
     },
   });
   if (!rsvp) throw new Error(await eventActionMessage("forbidden"));
   await assertHostOrCohost(rsvp.eventId);
+  const plusOneCount = data.status === "GOING" ? allowedPlusOnes(rsvp.event, data.plusOneCount) : 0;
+  const partyFees = resolvePartyFees(
+    rsvp.event.feeTiers,
+    data.status,
+    plusOneCount,
+    data.feeLabel,
+    data.plusOneFees
+  );
+  if (!partyFees.ok) return { success: false, error: await eventActionMessage("feeRequired") };
 
   await db.rSVP.update({
     where: { id: rsvp.id },
     data: {
       status: data.status,
       ...(data.guestName !== undefined && { guestName: data.guestName }),
-      plusOneCount: data.status === "GOING" ? data.plusOneCount : 0,
+      plusOneCount,
+      feeLabel: partyFees.own?.label ?? null,
+      feeAmount: partyFees.own?.amount ?? null,
       responded: true,
       ...(data.note !== undefined && { note: data.note || null }),
     },
@@ -612,11 +710,21 @@ export async function updateRsvpAsHost(
 
   if (data.plusOneGuestNames !== undefined) {
     await db.plusOneGuest.deleteMany({ where: { rsvpId: rsvp.id } });
-    if (data.status === "GOING" && data.plusOneGuestNames.length > 0) {
+    if (plusOneCount > 0 && data.plusOneGuestNames.length > 0) {
       await db.plusOneGuest.createMany({
-        data: data.plusOneGuestNames
-          .filter((name) => name.trim())
-          .map((name, order) => ({ rsvpId: rsvp.id, name: name.trim(), order })),
+        data: data.plusOneGuestNames.slice(0, plusOneCount).flatMap((name, order) => {
+          const trimmed = name.trim();
+          if (!trimmed) return [];
+          return [
+            {
+              rsvpId: rsvp.id,
+              name: trimmed,
+              order,
+              feeLabel: partyFees.others[order]?.label ?? null,
+              feeAmount: partyFees.others[order]?.amount ?? null,
+            },
+          ];
+        }),
       });
     }
   }
