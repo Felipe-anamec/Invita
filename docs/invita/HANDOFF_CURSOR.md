@@ -20,7 +20,7 @@
 - Repositorio de origen: <https://github.com/joe-cole1/rsvp-to-me>.
 - SHA inspeccionado en fase documental: `9d1e409322f4a08c19642ae449849d2c9c06e89d` (revalidar al clonar).
 - Licencia: `AGPL-3.0-only`; conservar archivo `LICENSE`, atribución y código correspondiente.
-- Node `.nvmrc`: `22.23.1`; npm compatible con `package.json`.
+- Node `.nvmrc`: `26.12.1`; npm 11, compatible con `package.json`.
 - En Windows, upstream recomienda WSL con checkout en su filesystem y Docker Desktop para PostgreSQL/Redis; no copiar procedimientos sin verificar el equipo disponible.
 - En checkout nuevo, revisar `scripts/dev-sync.sh --deps` y guía local antes de ejecutarlo: aplica migraciones sobre base de desarrollo, que debe ser desechable.
 - `lib/client-image.ts` procesa **JPEG** con canvas; `app/api/upload/route.ts` guarda local y actualmente autoriza solo a anfitriones/administradores; las fotos de participantes requieren arquitectura/permisos adicionales.

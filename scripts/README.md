@@ -91,7 +91,7 @@ the caller's responsibility in either mode.
 
 ### One-time WSL setup
 
-- **Node 22** via nvm (`nvm install 22`).
+- **Node 26.12.1** via nvm (`nvm install`).
 - **Docker** (Docker Desktop with WSL integration) for the ephemeral services.
 - **git push/pull**: share the Windows credential manager —
   `git config --global credential.helper "/mnt/c/Program\ Files/Git/mingw64/bin/git-credential-manager.exe"`

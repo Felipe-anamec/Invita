@@ -7,7 +7,7 @@
 - [x] Crear fork público `Felipe-anamec/Invita` desde `joe-cole1/rsvp-to-me`, conservando AGPL-3.0-only.
 - [ ] Clonar fork, configurar remoto `upstream`, conservar SHA inicial y comprobar árbol Git limpio.
 - [ ] Abrir en **Cursor AI**; leer `docs/invita/`, `ARCHITECTURE.md`, `CONTRIBUTING.md`, `AGENTS.md` y `WORKFLOW.md` como referencia del original. Los dos últimos mencionan Codex por su propio desarrollo: Invita usará Cursor.
-- [ ] Verificar versión de Node en `.nvmrc` (`22.23.1` en la inspección), npm compatible, WSL y Docker según el entorno real.
+- [ ] Verificar versión de Node en `.nvmrc` (`26.12.1`), npm 11, y PostgreSQL/Redis según el entorno real.
 - [ ] Crear `.env` **solo local** con claves de desarrollo. PostgreSQL y Redis en contenedores desechables; no conectar a bases con datos reales para scripts de sincronización.
 - [ ] Seguir `docs/admin/local-development.md`; en checkout fresco revisar `scripts/dev-sync.sh --deps`; arrancar `npm run dev`.
 - [ ] Probar flujo original: administración, evento, portada, QR, RSVP, encuesta, comentario, imagen de portada y enlace de ubicación.

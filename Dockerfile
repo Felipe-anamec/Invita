@@ -2,7 +2,7 @@
 
 # Keep the exact tag for readability and the manifest-list digest for
 # reproducible multi-architecture builds. Update both together.
-ARG NODE_IMAGE=node:22.23.1-alpine3.24@sha256:16e22a550f3863206a3f701448c45f7912c6896a62de43add43bb9c86130c3e2
+ARG NODE_IMAGE=node:26.12.1-alpine3.24@sha256:40cd011b55415bc894e45b02fdd5a5dfde056921b7d23a64c74f80497af48797
 
 FROM ${NODE_IMAGE} AS deps
 WORKDIR /app

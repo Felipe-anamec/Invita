@@ -42,7 +42,7 @@ La documentación original se conserva en [docs/admin/](docs/admin/) (instalaci�
 
 ## Empezar a desarrollar
 
-Para el desarrollo utilizaremos **Cursor AI**. El repositorio original recomienda **WSL en Windows**, Node `22.23.1` (archivo `.nvmrc`) y Docker para PostgreSQL/Redis. Antes de ejecutar migraciones o scripts de sincronización, utilizar una base de datos **local y desechable** y consultar la [guía de desarrollo original](docs/admin/local-development.md) y nuestra [guía para Cursor](docs/invita/HANDOFF_CURSOR.md).
+Para el desarrollo utilizaremos **Cursor AI**. Este fork usa Node `26.12.1` (archivo `.nvmrc`) y npm 11. PostgreSQL y Redis pueden correr en local, sin Docker. Antes de ejecutar migraciones o scripts de sincronización, utilizar una base de datos **local y desechable** y consultar la [guía de desarrollo original](docs/admin/local-development.md) y nuestra [guía para Cursor](docs/invita/HANDOFF_CURSOR.md).
 
 Para mantener la relación con el proyecto original después de clonar este fork:
 

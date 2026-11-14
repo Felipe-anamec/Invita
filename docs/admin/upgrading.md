@@ -597,18 +597,15 @@ For an extra layer of offsite protection, you can run a host cron job alongside 
 
 The Node.js runtime is bundled inside the pre-built Docker image, so **self-hosters running via Docker do not need to install or manage Node directly** — a `docker compose -f docker-compose.release.yml pull` always brings the correct runtime.
 
-The bundled runtime is **Node.js 22**. For source installations, use Node
-**22.23.1 or newer within 22.x** and npm **10.9.0 or newer within 10.x**, matching
+The bundled runtime is **Node.js 26.12.1**. For source installations, use Node
+**26.12.1 or newer within 26.x** and npm **11.20.0 or newer within 11.x**, matching
 `package.json`.
-The repository's `.nvmrc` selects Node 22.23.1.
+The repository's `.nvmrc` selects Node 26.12.1.
 
-The final September dependency batch aligns `@types/node` with Node 22 using
-version 22.20.4 and its `undici-types` 6.21.0 dependency. These packages supply
-TypeScript declarations; the Node executable, HTTP runtime dependencies, and
-application behavior are unchanged. Run `npm ci` after pulling this batch and
-verify application/test/worker type checks, CI, and both container architectures.
-Future major Node typing updates are coordinated with the runtime instead of
-being proposed independently by Dependabot.
+`@types/node` stays on the Node 26 major so the declarations match the runtime.
+Declaration-package patch numbers do not need to match Node's runtime patch
+number. Future major Node typing updates are coordinated with the runtime
+instead of being proposed independently by Dependabot.
 
 ---
 
