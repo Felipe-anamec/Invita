@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import { resolveEventAccess } from "@/lib/eventAccess";
 import { serializeGuestRsvp, canViewGuestListPage } from "@/lib/guestList";
 import { resolveTheme } from "@/lib/theme";
+import { stardustTheme } from "@/components/event/event-page/stardustTheme";
 import { GuestListFilter } from "@/components/event/GuestListFilter";
 import { EventAtmosphere } from "@/components/event/EventAtmosphere";
 import { getChannelConfig } from "@/lib/config";
@@ -72,13 +73,15 @@ export default async function GuestListPage(props: PageProps<"/e/[slug]/guests">
     : [];
   const channelConfig = isHost ? await getChannelConfig() : { email: false, sms: false };
 
-  const t = resolveTheme(
-    event.theme?.baseTheme ?? "DARK",
-    event.theme?.gradientFrom ?? "#7c3aed",
-    event.theme?.gradientTo ?? "#1e40af",
-    event.theme?.accentColor ?? "#a855f7",
-    event.theme?.cardOpacity,
-    event.theme?.fontId
+  const t = stardustTheme(
+    resolveTheme(
+      event.theme?.baseTheme ?? "DARK",
+      event.theme?.gradientFrom ?? "#7c3aed",
+      event.theme?.gradientTo ?? "#1e40af",
+      event.theme?.accentColor ?? "#a855f7",
+      event.theme?.cardOpacity,
+      event.theme?.fontId
+    )
   );
   const effect = resolveEffectConfig(event.theme);
 

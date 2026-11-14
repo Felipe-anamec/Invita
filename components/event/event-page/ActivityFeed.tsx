@@ -6,6 +6,7 @@ import {
   Plus,
   Users,
   MessageSquare,
+  ImagePlus,
   Send,
   X,
   Pencil,
@@ -20,6 +21,17 @@ import type { EventPageStyles } from "./styles";
 import { EventCard } from "./EventCard";
 import { NotificationDeliveryFeedback } from "./NotificationDeliveryFeedback";
 import type { NotificationFeedback } from "@/lib/notifications/types";
+
+function commentPhotoSrc(value: string | null | undefined): string | null {
+  if (!value) return null;
+  try {
+    const url = new URL(value);
+    if (url.protocol !== "https:" || url.username || url.password) return null;
+    return url.href;
+  } catch {
+    return null;
+  }
+}
 
 export function ActivityFeed({
   event,
@@ -37,6 +49,11 @@ export function ActivityFeed({
   guestRsvpId,
   commentText,
   setCommentText,
+  commentPhotoPreview,
+  commentPhotoPhase,
+  commentPhotoError,
+  pickCommentPhoto,
+  clearCommentPhoto,
   replyingToId,
   setReplyingToId,
   replyText,
@@ -74,6 +91,11 @@ export function ActivityFeed({
   guestRsvpId: string | null;
   commentText: string;
   setCommentText: React.Dispatch<React.SetStateAction<string>>;
+  commentPhotoPreview: string | null;
+  commentPhotoPhase: "idle" | "preparing" | "uploading";
+  commentPhotoError: string | null;
+  pickCommentPhoto: (file: File | null) => void;
+  clearCommentPhoto: () => void;
   replyingToId: string | null;
   setReplyingToId: React.Dispatch<React.SetStateAction<string | null>>;
   replyText: string;
@@ -177,7 +199,7 @@ export function ActivityFeed({
               <NotificationDeliveryFeedback feedback={notificationFeedback} />
             </div>
           )}
-          {event.commentsEnabled && !isHost && (isApprovedGuest || canViewerComment) && (
+          {event.commentsEnabled && (isHost || isApprovedGuest || canViewerComment) && (
             <div style={{ marginBottom: "16px" }}>
               {isAdminBypass ? (
                 <div
@@ -199,7 +221,7 @@ export function ActivityFeed({
                   <strong style={{ color: t.textSecondary }}>{selfAuthorName}</strong>
                 </div>
               )}
-              <div style={{ display: "flex", gap: "8px" }}>
+              <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
                 <input
                   style={{ ...S.inp, flex: 1 }}
                   placeholder={translate("leaveComment")}
@@ -212,22 +234,110 @@ export function ActivityFeed({
                     }
                   }}
                 />
+                <label
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "6px",
+                    color: t.textSecondary,
+                    border: `1px solid ${t.cardBorder}`,
+                    borderRadius: t.btnRadius,
+                    padding: "0 12px",
+                    height: "42px",
+                    cursor: commentPhotoPhase === "idle" ? "pointer" : "progress",
+                    fontSize: "13px",
+                    fontWeight: 600,
+                  }}
+                >
+                  <ImagePlus size={16} />
+                  {translate("addPhoto")}
+                  <input
+                    type="file"
+                    accept="image/*"
+                    disabled={commentPhotoPhase !== "idle"}
+                    style={{ display: "none" }}
+                    onChange={(event) => {
+                      const file = event.target.files?.[0] ?? null;
+                      event.target.value = "";
+                      void pickCommentPhoto(file);
+                    }}
+                  />
+                </label>
                 <button
                   onClick={submitComment}
-                  disabled={!commentText.trim() || isPending}
+                  disabled={
+                    (!commentText.trim() && !commentPhotoPreview) ||
+                    isPending ||
+                    commentPhotoPhase !== "idle"
+                  }
                   style={{
                     background: t.accent,
                     color: t.accentFg,
                     border: "none",
                     borderRadius: t.btnRadius,
                     padding: "0 16px",
+                    height: "42px",
                     cursor: "pointer",
-                    opacity: !commentText.trim() ? 0.5 : 1,
+                    opacity:
+                      (!commentText.trim() && !commentPhotoPreview) || commentPhotoPhase !== "idle"
+                        ? 0.5
+                        : 1,
                   }}
                 >
                   <Send size={16} />
                 </button>
               </div>
+              {commentPhotoPhase === "preparing" && (
+                <p style={{ margin: "8px 0 0", color: t.textMuted, fontSize: "12px" }}>
+                  {translate("photoPreparing")}
+                </p>
+              )}
+              {commentPhotoPhase === "uploading" && (
+                <p style={{ margin: "8px 0 0", color: t.textMuted, fontSize: "12px" }}>
+                  {translate("photoUploading")}
+                </p>
+              )}
+              {commentPhotoError && (
+                <p style={{ margin: "8px 0 0", color: t.status.error.text, fontSize: "12px" }}>
+                  {commentPhotoError === "too_large"
+                    ? translate("photoTooLarge")
+                    : commentPhotoError === "upload_failed"
+                      ? translate("photoUploadFailed")
+                      : commentPhotoError === "storage_unavailable"
+                        ? translate("photoStorageUnavailable")
+                        : translate("photoUnreadable")}
+                </p>
+              )}
+              {commentPhotoPreview && (
+                <div
+                  style={{ display: "flex", alignItems: "center", gap: "10px", marginTop: "8px" }}
+                >
+                  <img
+                    src={commentPhotoPreview}
+                    alt={translate("commentPhotoAlt", { name: selfAuthorName })}
+                    style={{
+                      width: "72px",
+                      height: "72px",
+                      objectFit: "cover",
+                      borderRadius: "12px",
+                    }}
+                  />
+                  <button
+                    type="button"
+                    onClick={clearCommentPhoto}
+                    style={{
+                      background: "none",
+                      border: "none",
+                      color: t.textMuted,
+                      cursor: "pointer",
+                      fontSize: "12px",
+                      fontWeight: 600,
+                    }}
+                  >
+                    {translate("removePhoto")}
+                  </button>
+                </div>
+              )}
             </div>
           )}
           {event.commentsEnabled && !isHost && isPendingGuest && (
@@ -244,12 +354,14 @@ export function ActivityFeed({
                   id: string;
                   guestName: string;
                   body: string;
+                  photoUrl?: string | null;
                   rsvpId?: string | null;
                   createdAt: Date;
                   replies: {
                     id: string;
                     guestName: string;
                     body: string;
+                    photoUrl?: string | null;
                     rsvpId?: string | null;
                     createdAt: Date;
                   }[];
@@ -275,12 +387,14 @@ export function ActivityFeed({
                     id: c.id,
                     guestName: c.guestName,
                     body: c.body,
+                    photoUrl: c.photoUrl,
                     rsvpId: c.rsvpId,
                     createdAt: new Date(c.createdAt),
                     replies: c.replies.map((r) => ({
                       id: r.id,
                       guestName: r.guestName,
                       body: r.body,
+                      photoUrl: r.photoUrl,
                       rsvpId: r.rsvpId,
                       createdAt: new Date(r.createdAt),
                     })),
@@ -521,15 +635,34 @@ export function ActivityFeed({
                                 {timeAgo(item.createdAt, locale)}
                               </span>
                             )}
-                            <p
-                              style={{
-                                color: t.textSecondary,
-                                fontSize: "14px",
-                                margin: "4px 0 0",
-                              }}
-                            >
-                              {item.body}
-                            </p>
+                            {item.body && (
+                              <p
+                                style={{
+                                  color: t.textSecondary,
+                                  fontSize: "14px",
+                                  margin: "4px 0 0",
+                                }}
+                              >
+                                {item.body}
+                              </p>
+                            )}
+                            {commentPhotoSrc(item.photoUrl) && (
+                              <img
+                                src={commentPhotoSrc(item.photoUrl)!}
+                                alt={translate("commentPhotoAlt", { name: item.guestName })}
+                                loading="lazy"
+                                decoding="async"
+                                referrerPolicy="no-referrer"
+                                style={{
+                                  display: "block",
+                                  marginTop: item.body ? "8px" : "4px",
+                                  width: "100%",
+                                  maxWidth: "280px",
+                                  height: "auto",
+                                  borderRadius: "12px",
+                                }}
+                              />
+                            )}
                             {(isHost || guestRsvpId) && (
                               <button
                                 onClick={() => {
@@ -590,15 +723,34 @@ export function ActivityFeed({
                                           {timeAgo(r.createdAt, locale)}
                                         </span>
                                       )}
-                                      <p
-                                        style={{
-                                          fontSize: "13px",
-                                          margin: "2px 0 0",
-                                          color: t.textSecondary,
-                                        }}
-                                      >
-                                        {r.body}
-                                      </p>
+                                      {r.body && (
+                                        <p
+                                          style={{
+                                            fontSize: "13px",
+                                            margin: "2px 0 0",
+                                            color: t.textSecondary,
+                                          }}
+                                        >
+                                          {r.body}
+                                        </p>
+                                      )}
+                                      {commentPhotoSrc(r.photoUrl) && (
+                                        <img
+                                          src={commentPhotoSrc(r.photoUrl)!}
+                                          alt={translate("commentPhotoAlt", { name: r.guestName })}
+                                          loading="lazy"
+                                          decoding="async"
+                                          referrerPolicy="no-referrer"
+                                          style={{
+                                            display: "block",
+                                            marginTop: "6px",
+                                            width: "100%",
+                                            maxWidth: "220px",
+                                            height: "auto",
+                                            borderRadius: "10px",
+                                          }}
+                                        />
+                                      )}
                                     </div>
                                   </div>
                                 ))}

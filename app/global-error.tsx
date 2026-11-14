@@ -28,7 +28,7 @@ export function GlobalErrorContent({
         <button
           onClick={reset}
           style={{
-            background: "#a855f7",
+            background: "#C45C3E",
             color: "#fff",
             border: "none",
             borderRadius: 14,
@@ -61,7 +61,7 @@ export default function GlobalError({
   return (
     <html lang={locale} dir={locales[locale].dir}>
       <body
-        style={{ margin: 0, minHeight: "100vh", background: "#0a0a0f", fontFamily: "sans-serif" }}
+        style={{ margin: 0, minHeight: "100vh", background: "#090807", fontFamily: "sans-serif" }}
       >
         <NextIntlClientProvider locale={locale} messages={{ Ui: messages }}>
           <GlobalErrorContent reset={reset} onLocaleChange={selectLocale} />

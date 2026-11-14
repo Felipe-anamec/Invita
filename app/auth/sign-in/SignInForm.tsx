@@ -6,23 +6,24 @@ import { sendMagicLinkAction } from "@/app/actions/auth";
 import { useCaptcha } from "@/components/ui/CaptchaProvider";
 import Link from "next/link";
 import { ArrowRight, Mail, AlertTriangle, CheckCircle2 } from "lucide-react";
+import styles from "./SignInForm.module.css";
 
 function TokenError() {
   const searchParams = useSearchParams();
   if (searchParams.get("error") !== "invalid-token") return null;
   return (
-    <div className="bg-signal/10 border border-signal p-4 mb-6 flex items-start gap-3 text-sm text-ink font-sans">
-      <AlertTriangle className="w-5 h-5 text-signal flex-shrink-0 mt-0.5" />
+    <div className={styles.alert}>
+      <AlertTriangle className="w-5 h-5 flex-shrink-0 mt-0.5" />
       <div>
-        <strong className="block font-bold">Enlace expirado o ya utilizado</strong>
-        <span>Por favor ingresa tu correo para solicitar un nuevo enlace de acceso.</span>
+        <strong className="block font-semibold">Enlace expirado o ya utilizado</strong>
+        <span>Ingresa tu correo para pedir un enlace nuevo.</span>
       </div>
     </div>
   );
 }
 
 export default function SignInForm({
-  openRegistration,
+  openRegistration: _openRegistration,
   redirect,
 }: {
   openRegistration: boolean;
@@ -63,143 +64,113 @@ export default function SignInForm({
   };
 
   return (
-    <div className="w-full min-h-[calc(100vh-8rem)] flex items-center justify-center py-12 px-4 sm:px-6">
-      <div className="w-full max-w-xl">
-        <div className="card-sheet p-8 sm:p-12 relative overflow-hidden">
-          <div className="flex items-center justify-between border-b border-line pb-4 mb-8">
-            <span className="tech-index">INVITA / ACCESO DIRECTO</span>
-            <span className="text-xs font-mono font-bold text-muted">SIN CONTRASEÑAS</span>
-          </div>
+    <div className={styles.stage}>
+      <div className={styles.card}>
+        <Suspense>
+          <TokenError />
+        </Suspense>
 
-          <Suspense>
-            <TokenError />
-          </Suspense>
-
-          {submitted ? (
-            <div className="flex flex-col gap-6 py-4">
-              <div className="w-12 h-12 bg-signal/10 border border-signal flex items-center justify-center text-signal">
-                <CheckCircle2 className="w-6 h-6" />
-              </div>
-
-              <div>
-                <span className="tech-index text-xs">REVISA TU CORREO</span>
-                <h2 className="font-display text-3xl font-bold uppercase text-ink mt-1">
-                  Enlace mágico enviado
-                </h2>
-                <p className="text-muted mt-3 text-sm leading-relaxed">
-                  Hemos enviado un enlace de inicio de sesión a{" "}
-                  <strong className="text-ink font-mono">{identifier}</strong>. Haz clic en el
-                  enlace del correo para ingresar automáticamente.
-                </p>
-              </div>
-
-              <div className="pt-6 border-t border-line flex items-center justify-between">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSubmitted(false);
-                    setIdentifier("");
-                  }}
-                  className="text-xs font-mono font-bold uppercase text-ink hover:text-signal underline cursor-pointer"
-                >
-                  ← Usar otro correo
-                </button>
-                <Link
-                  href="/"
-                  className="text-xs font-mono font-bold uppercase text-muted hover:text-ink"
-                >
-                  Volver al inicio
-                </Link>
-              </div>
+        {submitted ? (
+          <>
+            <div className={styles.pill}>
+              <CheckCircle2 className="w-3.5 h-3.5" />
+              <span>Revisa tu correo</span>
             </div>
-          ) : authFailed ? (
-            <div className="flex flex-col gap-6 py-4">
-              <div className="w-12 h-12 bg-red-100 border border-red-500 flex items-center justify-center text-red-600">
-                <AlertTriangle className="w-6 h-6" />
-              </div>
-
-              <div>
-                <span className="tech-index text-xs text-red-600">ACCESO RESTRINGIDO</span>
-                <h2 className="font-display text-3xl font-bold uppercase text-ink mt-1">
-                  Cuenta no registrada
-                </h2>
-                <p className="text-muted mt-3 text-sm leading-relaxed">
-                  El registro requiere un código de invitación o que la inscripción esté abierta. Si
-                  eres anfitrión, contacta al administrador.
-                </p>
-              </div>
-
-              <div className="pt-6 border-t border-line">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setAuthFailed(false);
-                    setIdentifier("");
-                  }}
-                  className="btn-invita text-xs py-2 px-4"
-                >
-                  Intentar con otra cuenta
-                </button>
-              </div>
-            </div>
-          ) : (
-            <form onSubmit={handleSubmit} className="flex flex-col gap-6">
-              <div>
-                <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-ink uppercase">
-                  Iniciar Sesión
-                </h1>
-                <p className="text-sm text-muted mt-2">
-                  Ingresa tu correo para recibir un enlace de acceso directo. No necesitas recordar
-                  contraseñas.
-                </p>
-              </div>
-
-              {error && (
-                <div className="bg-red-50 border border-red-400 p-3 text-xs text-red-700 font-mono">
-                  {error}
-                </div>
-              )}
-
-              <div className="flex flex-col gap-2">
-                <label className="text-xs font-mono uppercase font-bold tracking-wider text-ink">
-                  Correo Electrónico
-                </label>
-                <div className="relative">
-                  <input
-                    type="text"
-                    required
-                    value={identifier}
-                    onChange={(e) => setIdentifier(e.target.value)}
-                    placeholder="vecino@comunidad.cl"
-                    className="w-full bg-ground border border-ink text-ink font-sans text-base px-4 py-3 placeholder:text-muted/60 focus:outline-none focus:ring-2 focus:ring-signal rounded-none"
-                  />
-                  <Mail className="w-5 h-5 text-muted absolute right-3 top-3.5 pointer-events-none" />
-                </div>
-              </div>
-
+            <h2 className={styles.title}>
+              Enlace <span className={styles.serif}>enviado</span>
+            </h2>
+            <p className={styles.note}>
+              Hemos enviado un enlace de inicio de sesión a <strong>{identifier}</strong>. Ábrelo
+              para entrar directo a tus encuentros.
+            </p>
+            <div className={styles.footer}>
               <button
-                type="submit"
-                disabled={loading}
-                className="btn-invita btn-signal text-sm py-3.5 px-6 font-mono font-bold uppercase flex items-center justify-center gap-2 disabled:opacity-50"
+                type="button"
+                onClick={() => {
+                  setSubmitted(false);
+                  setIdentifier("");
+                }}
+                className={styles.link}
               >
-                <span>{loading ? "Enviando enlace..." : "Continuar con Enlace Mágico"}</span>
-                <ArrowRight className="w-4 h-4" />
+                Usar otro correo
               </button>
+              <Link href="/" className={styles.link}>
+                Volver al inicio
+              </Link>
+            </div>
+          </>
+        ) : authFailed ? (
+          <>
+            <div className={styles.pill}>
+              <AlertTriangle className="w-3.5 h-3.5" />
+              <span>Acceso restringido</span>
+            </div>
+            <h2 className={styles.title}>
+              Cuenta no <span className={styles.serif}>registrada</span>
+            </h2>
+            <p className={styles.note}>
+              Esa cuenta no está registrada. Puedes crear una cuenta de participante para confirmar
+              asistencia. Organizar eventos queda reservado al anfitrión.
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setAuthFailed(false);
+                setIdentifier("");
+              }}
+              className={styles.submit}
+            >
+              Intentar con otra cuenta
+            </button>
+          </>
+        ) : (
+          <form onSubmit={handleSubmit}>
+            <div className={styles.pill}>
+              <span aria-hidden>✨</span>
+              <span>Acceso directo sin contraseñas</span>
+            </div>
+            <h1 className={styles.title}>
+              Te damos la <span className={styles.serif}>bienvenida</span>
+            </h1>
+            <p className={styles.description}>
+              Ingresa tu correo y te enviaremos un enlace mágico para entrar directo a tus
+              encuentros.
+            </p>
 
-              <div className="pt-4 border-t border-line text-center">
-                <span className="text-xs text-muted font-sans">
-                  {openRegistration ? "¿No tienes cuenta? " : "¿Nuevo anfitrión? "}
-                  <Link
-                    href="/auth/register"
-                    className="font-bold text-ink underline hover:text-signal ml-1"
-                  >
-                    Crear cuenta aquí
-                  </Link>
-                </span>
+            {error && <div className={styles.alert}>{error}</div>}
+
+            <div className={styles.group}>
+              <label className={styles.label} htmlFor="sign-in-email">
+                Tu correo electrónico
+              </label>
+              <div className={styles.field}>
+                <input
+                  id="sign-in-email"
+                  type="email"
+                  required
+                  autoComplete="email"
+                  value={identifier}
+                  onChange={(e) => setIdentifier(e.target.value)}
+                  placeholder="nombre@comunidad.cl"
+                  className={styles.input}
+                />
+                <Mail className={styles.icon} size={18} strokeWidth={2} />
               </div>
-            </form>
-          )}
-        </div>
+            </div>
+
+            <button type="submit" disabled={loading} className={styles.submit}>
+              <span>{loading ? "Enviando enlace..." : "Continuar con Enlace Mágico"}</span>
+              <ArrowRight className={styles.arrow} size={16} strokeWidth={2.5} />
+            </button>
+
+            <div className={styles.footer}>
+              <span>¿Aún no tienes cuenta?</span>
+              <Link href="/auth/register" className={styles.link}>
+                Crear cuenta aquí
+              </Link>
+            </div>
+          </form>
+        )}
       </div>
     </div>
   );

@@ -38,6 +38,7 @@ export type EventData = Partial<GuestRsvpDisplayFields> & {
   hostDisplayName: string | null;
   allowEditAfterDeadline: boolean;
   feeDescription?: string | null;
+  feeTiers?: unknown;
   host: { id: string; name: string | null; email: string; avatarUrl?: string | null };
   coHosts: {
     id: string;
@@ -65,6 +66,9 @@ export type EventData = Partial<GuestRsvpDisplayFields> & {
     guestName: string;
     status: "GOING" | "MAYBE" | "NO";
     plusOneCount: number;
+    feeLabel?: string | null;
+    feeAmount?: number | null;
+    plusOneGuests?: { feeLabel: string | null; feeAmount: number | null }[];
     note: string | null;
     createdAt: Date;
     user?: { avatarUrl: string | null } | null;

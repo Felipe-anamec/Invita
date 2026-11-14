@@ -98,8 +98,8 @@ describe("lib/email-theme.ts", () => {
 
   it("appShellEmailTheme uses the brand accent on the app-shell gradient", () => {
     const t = appShellEmailTheme();
-    expect(t.accent).toBe("#a855f7");
-    expect(t.heroGradient).toContain("#13091f");
+    expect(t.accent).toBe("#C45C3E");
+    expect(t.heroGradient).toBe("#090807");
     expect(t.heroFallback).toMatch(/^#[0-9a-f]{6}$/i);
   });
 });

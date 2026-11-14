@@ -158,6 +158,7 @@
         "commentsDisabled": "Comments disabled",
         "commentApprovalRequired": "You must be an approved guest to comment.",
         "commentRsvpRequired": "A valid approved RSVP is required to comment.",
+        "commentPhotoRejected": "That photo could not be published. Choose it again.",
         "invalidParentComment": "Invalid parent comment.",
         "unknownTemplate": "Unknown event email template",
         "accountNoEmail": "Your account has no email address.",
@@ -191,6 +192,7 @@
         "eventStarted": "RSVPs are closed because this event has started",
         "deadlinePassed": "RSVP deadline has passed",
         "atCapacity": "Event is at capacity",
+        "feeRequired": "Choose a price for each person.",
         "rsvpNotFound": "RSVP not found",
         "invalidEmail": "Please enter a valid email address.",
         "invalidPhone": "Please enter a valid phone number.",
@@ -275,9 +277,11 @@
       },
       "RsvpOptionsPanel": {
         "rsvpOptions": "RSVP Options",
-        "maxPlusOnesPerGuest": "Max plus-ones per guest",
+        "maxPlusOnesPerGuest": "People per account",
         "no1s": "No +1s",
+        "onlyTheAccount": "Only the person confirming",
         "up": "Up to",
+        "upToPeople": "Up to {count} people",
         "rsvpApprovalOptions": "RSVP & Approval Options",
         "notificationSettings": "Notification Settings",
         "newRsvpAlertsGoCoHosts": "New-RSVP alerts go to you and your co-hosts.",
@@ -507,7 +511,8 @@
         "typeOptionalMessage": "Type an optional message...",
         "cancel": "Cancel",
         "approvalMessage": "Would you like to send a message to {name}?",
-        "declineMessage": "Would you like to send a message to {name} explaining why?"
+        "declineMessage": "Would you like to send a message to {name} explaining why?",
+        "partySize": "{count, plural, one {# person} other {# people}}"
       },
       "LocationEdit": {
         "virtualEvent": "Virtual Event",
@@ -518,6 +523,7 @@
         "openMaps": "Open in Maps",
         "copied": "Copied!",
         "copyAddress": "Copy address",
+        "place": "Place",
         "addLocation": "Add Location",
         "saving": "Saving…",
         "save": "Save",
@@ -551,7 +557,8 @@
         "rsvpSettings": "RSVP settings",
         "going": "Going",
         "maybe": "Maybe",
-        "canTMake": "Can't make it"
+        "canTMake": "Can't make it",
+        "partySize": "{count, plural, one {# person} other {# people}}"
       },
       "GuestInviteFriendCard": {
         "inviteFriend": "Invite a friend",
@@ -577,7 +584,9 @@
         "description": "Description",
         "addDescription": "Add a description…",
         "coverAlt": "{title} cover",
-        "organizer": "Hosted by {name}"
+        "organizer": "Hosted by {name}",
+        "about": "About the gathering",
+        "confirm": "Confirm attendance"
       },
       "DateEdit": {
         "clickEditDateTime": "Click to edit date/time",
@@ -587,6 +596,7 @@
         "saving": "Saving…",
         "save": "Save",
         "cancel": "Cancel",
+        "when": "Date",
         "addCalendar": "Add to Calendar",
         "googleCalendar": "Google Calendar",
         "icalOutlookIcs": "iCal / Outlook (.ics)"
@@ -607,6 +617,15 @@
         "commentingAsAdminNotRsvpD": "Commenting as admin — you are not RSVP'd to this event.",
         "commentingAs": "Commenting as",
         "leaveComment": "Leave a comment…",
+        "addPhoto": "Add photo",
+        "removePhoto": "Remove photo",
+        "photoPreparing": "Preparing photo…",
+        "photoUploading": "Uploading photo…",
+        "photoTooLarge": "That photo is too large.",
+        "photoUnreadable": "That image could not be read.",
+        "photoUploadFailed": "The photo could not be uploaded.",
+        "photoStorageUnavailable": "Photo storage is not configured yet.",
+        "commentPhotoAlt": "Photo from {name}",
         "mustApprovedGuestCommentRsvpAwaiting": "You must be an approved guest to comment. Your RSVP is awaiting host approval.",
         "noActivityYetFirst": "No activity yet — be the first!",
         "update": "Update from",
@@ -1054,8 +1073,13 @@
         "nameRequired": "Your name (required)",
         "emailOptionalUpdates": "Email (optional — for updates)",
         "phoneOptionalSmsUpdates": "Phone (optional — for SMS updates)",
-        "attendeeCount": "Attendee Count",
+        "attendeeCount": "How many people are coming",
+        "eachPersonFee": "Price for each person",
+        "yourFee": "You",
+        "chooseFee": "Choose a price",
+        "accountTotal": "Total for this account: {total}",
         "justMe": "(Just me)",
+        "partySize": "{count, plural, one {# person} other {# people}}",
         "plusOneNames": "Plus One Names",
         "required": "(Required)",
         "optional": "(Optional)",
@@ -1809,7 +1833,7 @@
       "approved": "Approved",
       "declined": "Declined"
     },
-    "sentWith": "Sent with RSVP to Me",
+    "sentWith": "Enviado con Invita. Una aplicación de Anamec",
     "hostedBy": "Hosted by",
     "virtualEvent": "Virtual event",
     "joinLink": "Join link",

@@ -63,6 +63,7 @@ export function DateEdit({
   eventId,
   isHost,
   theme: t,
+  variant = "stack",
   onSave,
   eventTitle,
   eventDescription,
@@ -75,6 +76,7 @@ export function DateEdit({
   eventId: string;
   isHost: boolean;
   theme: ResolvedTheme;
+  variant?: "stack" | "cell";
   onSave: (start: Date, end: Date | null) => void;
   eventTitle: string;
   eventDescription: string | null;
@@ -181,10 +183,11 @@ export function DateEdit({
       style={{
         position: "relative",
         display: "flex",
-        alignItems: "center",
-        justifyContent: "space-between",
-        gap: "16px",
-        marginBottom: "20px",
+        alignItems: variant === "cell" ? "center" : "center",
+        justifyContent: variant === "cell" ? "flex-start" : "space-between",
+        gap: variant === "cell" ? "12px" : "16px",
+        marginBottom: variant === "cell" ? 0 : "20px",
+        minWidth: variant === "cell" ? "max-content" : undefined,
       }}
     >
       <div>
@@ -195,27 +198,60 @@ export function DateEdit({
             title={isHost ? translate("clickEditDateTime") : undefined}
           >
             <div
-              style={{
-                fontSize: "22px",
-                fontWeight: 800,
-                letterSpacing: "-0.02em",
-                color: t.heroText,
-                textShadow: t.heroTextShadow,
-              }}
+              style={
+                variant === "cell"
+                  ? {
+                      fontSize: "0.65rem",
+                      fontWeight: 600,
+                      letterSpacing: "0.08em",
+                      textTransform: "uppercase",
+                      color: "rgba(255,255,255,0.5)",
+                      marginBottom: "2px",
+                    }
+                  : {
+                      fontSize: "22px",
+                      fontWeight: 800,
+                      letterSpacing: "-0.02em",
+                      color: t.heroText,
+                      textShadow: t.heroTextShadow,
+                    }
+              }
             >
-              {formatDate(startAt, timezone, locale)}
+              {variant === "cell" ? translate("when") : formatDate(startAt, timezone, locale)}
             </div>
             <div
-              style={{
-                fontSize: "16px",
-                color: t.heroTextSecondary,
-                marginTop: "4px",
-                fontWeight: 500,
-                textShadow: t.heroTextShadow,
-              }}
+              style={
+                variant === "cell"
+                  ? { fontSize: "0.88rem", fontWeight: 600, color: "#fff", whiteSpace: "nowrap" }
+                  : {
+                      fontSize: "16px",
+                      color: t.heroTextSecondary,
+                      marginTop: "4px",
+                      fontWeight: 500,
+                      textShadow: t.heroTextShadow,
+                    }
+              }
             >
-              {formatTime(startAt, timezone, locale)}
-              {endAt ? ` – ${formatTime(endAt, timezone, locale)}` : ""}
+              {variant === "cell" ? (
+                <>
+                  {formatDate(startAt, timezone, locale)}
+                  <div
+                    style={{
+                      fontSize: "0.74rem",
+                      color: "rgba(255,255,255,0.55)",
+                      marginTop: "1px",
+                    }}
+                  >
+                    {formatTime(startAt, timezone, locale)}
+                    {endAt ? ` – ${formatTime(endAt, timezone, locale)}` : ""}
+                  </div>
+                </>
+              ) : (
+                <>
+                  {formatTime(startAt, timezone, locale)}
+                  {endAt ? ` – ${formatTime(endAt, timezone, locale)}` : ""}
+                </>
+              )}
             </div>
           </div>
           {isHost && (
@@ -422,20 +458,24 @@ export function DateEdit({
       </div>
 
       {/* Calendar icon button */}
-      <div style={{ position: "relative", flexShrink: 0 }}>
+      <div style={{ position: "relative", flexShrink: 0, order: variant === "cell" ? -1 : 0 }}>
         <button
           onClick={() => setCalOpen(!calOpen)}
           style={{
-            // On the BOLD gradient the button is white glass.
-            background: onGradient ? "rgba(255,255,255,0.2)" : t.cardBg,
-            border: `1px solid ${onGradient ? "rgba(255,255,255,0.3)" : t.cardBorder}`,
-            borderRadius: "12px",
-            color: onGradient ? t.heroText : t.textSecondary,
+            background:
+              variant === "cell"
+                ? "rgba(255,255,255,0.14)"
+                : onGradient
+                  ? "rgba(255,255,255,0.2)"
+                  : t.cardBg,
+            border: `1px solid ${variant === "cell" || onGradient ? "rgba(255,255,255,0.12)" : t.cardBorder}`,
+            borderRadius: variant === "cell" ? "10px" : "12px",
+            color: variant === "cell" || onGradient ? "#fff" : t.textSecondary,
             backdropFilter: onGradient ? "blur(8px)" : undefined,
             WebkitBackdropFilter: onGradient ? "blur(8px)" : undefined,
             cursor: "pointer",
-            width: "48px",
-            height: "48px",
+            width: variant === "cell" ? "36px" : "48px",
+            height: variant === "cell" ? "36px" : "48px",
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
@@ -444,7 +484,7 @@ export function DateEdit({
           }}
           title={translate("addCalendar")}
         >
-          <CalendarPlus size={22} />
+          <CalendarPlus size={variant === "cell" ? 16 : 22} />
         </button>
         {calOpen && (
           <div

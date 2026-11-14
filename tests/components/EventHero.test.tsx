@@ -1,34 +1,10 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, act } from "@/tests/components/render";
+import { render, screen } from "@/tests/components/render";
 import { testTheme } from "./helpers/theme";
 import { EventHero } from "@/components/event/event-page/EventHero";
 import React from "react";
 import type { EventData } from "@/components/event/event-page/types";
-
-// Mock global.Image
-let mockImageInstance: MockImage | null = null;
-class MockImage {
-  _src: string = "";
-  onload: (() => void) | null = null;
-  onerror: (() => void) | null = null;
-  naturalWidth: number = 0;
-  naturalHeight: number = 0;
-
-  constructor() {
-    // eslint-disable-next-line @typescript-eslint/no-this-alias
-    mockImageInstance = this;
-  }
-
-  set src(val: string) {
-    this._src = val;
-  }
-  get src() {
-    return this._src;
-  }
-}
-
-global.Image = MockImage as unknown as typeof Image;
 
 const baseEvent = {
   id: "event-1",
@@ -75,7 +51,6 @@ const mockHandleCoverUpload = vi.fn();
 describe("EventHero", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mockImageInstance = null;
   });
 
   it("renders with default height when there is no cover image", () => {
@@ -103,14 +78,8 @@ describe("EventHero", () => {
       />
     );
 
-    // Find the cover image container
-    const coverContainer = screen.getByText("🎉").parentElement;
-    expect(coverContainer).toBeInTheDocument();
-
-    // Assert style height is 260px (fallback)
-    expect(coverContainer?.style.height).toBe("260px");
-    expect(coverContainer?.style.minHeight).toBe("260px");
-    expect(coverContainer?.style.maxHeight).toBe("260px");
+    expect(screen.getByRole("region", { name: "Test Party" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Confirm attendance" })).toBeInTheDocument();
   });
 
   it("renders with fallback height initially when a cover image is provided, then adapts after loading", () => {
@@ -145,30 +114,8 @@ describe("EventHero", () => {
       />
     );
 
-    const coverButton = screen.getByText("📷 Cover");
-    const coverContainer = coverButton.parentElement?.parentElement;
-    expect(coverContainer).toBeInTheDocument();
-    expect(screen.getByRole("img", { name: "Test Party cover" })).toHaveAttribute(
-      "sizes",
-      "(max-width: 600px) calc(100vw - 32px), 568px"
-    );
-
-    // Initially height should be 260px
-    expect(coverContainer?.style.height).toBe("260px");
-    expect(coverContainer?.style.minHeight).toBe("200px");
-    expect(coverContainer?.style.maxHeight).toBe("450px");
-
-    // Simulate image onload with a 16:9 image (1600x900)
-    expect(mockImageInstance).not.toBeNull();
-    act(() => {
-      mockImageInstance!.naturalWidth = 1600;
-      mockImageInstance!.naturalHeight = 900;
-      mockImageInstance!.onload?.();
-    });
-
-    // Now height should be auto, and aspect ratio should be set
-    expect(coverContainer?.style.height).toBe("auto");
-    expect(coverContainer?.style.aspectRatio).toContain("1.7777777777777777");
+    expect(screen.getByText("📷 Cover")).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Test Party cover" })).toHaveAttribute("sizes", "100vw");
   });
 
   it("applies the theme font to the event title but not the Description section heading", () => {

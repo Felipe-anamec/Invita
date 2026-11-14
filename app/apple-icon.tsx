@@ -9,18 +9,21 @@ export default function AppleIcon() {
       style={{
         width: 180,
         height: 180,
-        background: "#09090b",
+        background: "#090807",
         borderRadius: 40,
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
-        fontSize: 110,
-        fontWeight: 800,
-        color: "#a855f7",
-        fontFamily: "system-ui",
       }}
     >
-      R
+      <div
+        style={{
+          width: 72,
+          height: 72,
+          borderRadius: 72,
+          background: "#C45C3E",
+        }}
+      />
     </div>,
     { ...size }
   );

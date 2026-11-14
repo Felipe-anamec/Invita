@@ -8,6 +8,7 @@ import type { ResolvedTheme } from "@/lib/theme";
 import { EventCard } from "./EventCard";
 import { GuestRsvpGroup } from "../GuestRsvpGroup";
 import { resolveGuestRsvpDisplay, showGuestResponseTotal } from "@/lib/guestRsvpDisplay";
+import { partyFeeRecord } from "@/lib/fees";
 
 export function GuestListSection({
   event,
@@ -112,7 +113,21 @@ export function GuestListSection({
                     <div>
                       <div>
                         {r.guestName}
-                        {r.plusOneCount > 0 && ` +${r.plusOneCount}`}
+                        {r.plusOneCount > 0 &&
+                          ` · ${translate("partySize", { count: 1 + r.plusOneCount })}`}
+                        {partyFeeRecord([
+                          { label: r.feeLabel, amount: r.feeAmount },
+                          ...(r.plusOneGuests ?? []),
+                        ])?.summary && (
+                          <div style={{ fontSize: "11px", color: t.textMuted, marginTop: "2px" }}>
+                            {
+                              partyFeeRecord([
+                                { label: r.feeLabel, amount: r.feeAmount },
+                                ...(r.plusOneGuests ?? []),
+                              ])?.summary
+                            }
+                          </div>
+                        )}
                       </div>
                       {r.note && (
                         <div style={{ fontSize: "11px", color: t.textMuted, marginTop: "2px" }}>
@@ -156,7 +171,8 @@ export function GuestListSection({
                     })}
                     <span>
                       {r.guestName}
-                      {r.plusOneCount > 0 && ` +${r.plusOneCount}`}
+                      {r.plusOneCount > 0 &&
+                        ` · ${translate("partySize", { count: 1 + r.plusOneCount })}`}
                     </span>
                   </div>
                 ))}

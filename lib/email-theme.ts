@@ -205,5 +205,5 @@ export function appShellEmailTheme(): EmailTheme {
     gradientTo: "#1e40af",
     accentColor: APP_SHELL.accent,
   });
-  return { ...t, heroGradient: APP_SHELL.pageBg, heroFallback: "#13091f" };
+  return { ...t, heroGradient: APP_SHELL.pageBg, heroFallback: "#090807" };
 }

@@ -62,7 +62,9 @@ export function PendingApprovalsCard({
                   <div style={{ fontWeight: 600, fontSize: "14px" }}>{r.guestName}</div>
                   <div style={{ color: t.textMuted, fontSize: "12px" }}>
                     {r.status.toLowerCase()}
-                    {r.plusOneCount > 0 ? ` +${r.plusOneCount}` : ""}
+                    {r.plusOneCount > 0
+                      ? ` · ${translate("partySize", { count: 1 + r.plusOneCount })}`
+                      : ""}
                     {r.guestEmail ? ` · ${r.guestEmail}` : ""}
                   </div>
                 </div>

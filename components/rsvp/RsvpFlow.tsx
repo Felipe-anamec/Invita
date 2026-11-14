@@ -15,6 +15,7 @@ import {
   type RsvpResponseStatus,
 } from "./status";
 import { useCaptcha } from "@/components/ui/CaptchaProvider";
+import { formatClp, parseFeeTiers, partyFeeRecord, resolveFeeChoice } from "@/lib/fees";
 
 type SessionUser = {
   email: string;
@@ -61,6 +62,7 @@ type EventData = {
   maybeEnabled: boolean;
   questionnaireEnabled: boolean;
   rsvpFields: RsvpField[];
+  feeTiers?: unknown;
   polls?: { id: string; question: string }[];
   potluckItems?: { id: string; label: string }[];
 };
@@ -72,7 +74,8 @@ type ExistingRsvp = {
   status: "GOING" | "MAYBE" | "NO";
   plusOneCount: number;
   note: string | null;
-  plusOneGuests: { name: string; order: number }[];
+  plusOneGuests: { name: string; order: number; feeLabel?: string | null }[];
+  feeLabel?: string | null;
   answers: { rsvpFieldId: string; value: string }[];
   /** Whether the RSVP row has an email or phone; the contact itself stays server-side. */
   hasContact: boolean;
@@ -122,11 +125,13 @@ export function RsvpFlow({
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [note, setNote] = useState(existingRsvp?.note ?? "");
+  const savedPlusOnes = existingRsvp?.plusOneGuests.slice().sort((a, b) => a.order - b.order) ?? [];
   const [plusOneNames, setPlusOneNames] = useState<string[]>(
-    existingRsvp?.plusOneGuests
-      .slice()
-      .sort((a, b) => a.order - b.order)
-      .map((g) => g.name) ?? []
+    savedPlusOnes.map((guest) => guest.name)
+  );
+  const [ownFee, setOwnFee] = useState(existingRsvp?.feeLabel ?? "");
+  const [plusOneFees, setPlusOneFees] = useState<string[]>(
+    savedPlusOnes.map((guest) => guest.feeLabel ?? "")
   );
   const [answers, setAnswers] = useState<Record<string, string>>(
     existingRsvp
@@ -152,7 +157,15 @@ export function RsvpFlow({
   const hasQuestionnaire = status !== "NO" && event.rsvpFields.length > 0;
   const maxStep = hasQuestionnaire ? 2 : 1;
 
+  const feeTiers = parseFeeTiers(event.feeTiers);
+  const feesApply = feeTiers.length > 0 && status === "GOING";
   const plusOneCount = status === "GOING" ? plusOneNames.length : 0;
+  const chosenFees = feesApply
+    ? [ownFee, ...plusOneNames.map((_, index) => plusOneFees[index] ?? "")].map((label) =>
+        resolveFeeChoice(feeTiers, label)
+      )
+    : [];
+  const feeRecord = partyFeeRecord(chosenFees.flatMap((choice) => (choice ? [choice] : [])));
   const plusOneGuestNames =
     status === "GOING"
       ? plusOneNames.map(
@@ -177,7 +190,8 @@ export function RsvpFlow({
     name.trim().length > 0 &&
     (status !== "GOING" ||
       !event.plusOneNamesRequired ||
-      plusOneNames.every((n) => n.trim().length > 0));
+      plusOneNames.every((n) => n.trim().length > 0)) &&
+    (!feesApply || chosenFees.every((choice) => choice !== null));
 
   const handleContinue = () => {
     if (step < maxStep) {
@@ -197,6 +211,8 @@ export function RsvpFlow({
             status,
             plusOneCount,
             plusOneGuestNames,
+            feeLabel: feesApply ? ownFee : null,
+            plusOneFees: feesApply ? plusOneNames.map((_, index) => plusOneFees[index] ?? "") : [],
             note: note.trim() || undefined,
             answers,
           };
@@ -220,6 +236,10 @@ export function RsvpFlow({
                 status,
                 plusOneCount,
                 plusOneGuestNames,
+                feeLabel: feesApply ? ownFee : null,
+                plusOneFees: feesApply
+                  ? plusOneNames.map((_, index) => plusOneFees[index] ?? "")
+                  : [],
                 note: note.trim() || undefined,
                 answers,
               },
@@ -383,6 +403,19 @@ export function RsvpFlow({
                 ? translate("hopeCanMake")
                 : translate("sorryCanTMake")}
           </p>
+          {feesApply && feeRecord && (
+            <p
+              style={{
+                color: t.textPrimary,
+                fontSize: "14px",
+                fontWeight: 700,
+                marginTop: "-16px",
+                marginBottom: "28px",
+              }}
+            >
+              {feeRecord.summary}
+            </p>
+          )}
           {savedEditToken && !organizerOverride && (
             <p style={{ fontSize: 14, marginBottom: 24 }}>
               <a
@@ -801,17 +834,49 @@ export function RsvpFlow({
                       return prev.slice(0, count);
                     }
                   });
+                  setPlusOneFees((prev) => {
+                    if (prev.length === count) return prev;
+                    if (prev.length < count) {
+                      return [...prev, ...Array(count - prev.length).fill("")];
+                    }
+                    return prev.slice(0, count);
+                  });
                 }}
               >
                 {Array.from({ length: event.plusOneMax + 1 }, (_, i) => (
                   <option key={i + 1} value={i + 1}>
-                    {i + 1}{" "}
-                    {i + 1 === 1
-                      ? translate("justMe")
-                      : translate("partyOption", { total: i + 1, count: i })}
+                    {translate("partySize", { count: i + 1 })}
                   </option>
                 ))}
               </select>
+            </div>
+          )}
+
+          {feesApply && (
+            <div style={S.group}>
+              <div style={S.label}>{translate("eachPersonFee")}</div>
+              <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+                <label style={{ fontSize: "13px", color: t.textSecondary }}>
+                  {translate("yourFee")}
+                  <select
+                    style={{ ...S.inp, cursor: "pointer", marginTop: "6px" }}
+                    value={ownFee}
+                    onChange={(e) => setOwnFee(e.target.value)}
+                  >
+                    <option value="">{translate("chooseFee")}</option>
+                    {feeTiers.map((tier) => (
+                      <option key={tier.label} value={tier.label}>
+                        {tier.label} · {formatClp(tier.amount)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                {feeRecord && chosenFees.every((choice) => choice !== null) && (
+                  <p style={{ fontSize: "13px", fontWeight: 700, margin: "4px 0 0" }}>
+                    {translate("accountTotal", { total: formatClp(feeRecord.total) })}
+                  </p>
+                )}
+              </div>
             </div>
           )}
 
@@ -835,20 +900,40 @@ export function RsvpFlow({
                 </div>
                 <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
                   {plusOneNames.map((n, i) => (
-                    <input
-                      key={i}
-                      style={S.inp}
-                      placeholder={translate("plusOnePlaceholder", {
-                        number: i + 1,
-                        required: event.plusOneNamesRequired ? "yes" : "no",
-                      })}
-                      value={n}
-                      onChange={(e) => {
-                        const next = [...plusOneNames];
-                        next[i] = e.target.value;
-                        setPlusOneNames(next);
-                      }}
-                    />
+                    <div key={i} style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+                      <input
+                        style={S.inp}
+                        placeholder={translate("plusOnePlaceholder", {
+                          number: i + 1,
+                          required: event.plusOneNamesRequired ? "yes" : "no",
+                        })}
+                        value={n}
+                        onChange={(e) => {
+                          const next = [...plusOneNames];
+                          next[i] = e.target.value;
+                          setPlusOneNames(next);
+                        }}
+                      />
+                      {feesApply && (
+                        <select
+                          style={{ ...S.inp, cursor: "pointer" }}
+                          value={plusOneFees[i] ?? ""}
+                          aria-label={translate("chooseFee")}
+                          onChange={(e) => {
+                            const next = [...plusOneFees];
+                            next[i] = e.target.value;
+                            setPlusOneFees(next);
+                          }}
+                        >
+                          <option value="">{translate("chooseFee")}</option>
+                          {feeTiers.map((tier) => (
+                            <option key={tier.label} value={tier.label}>
+                              {tier.label} · {formatClp(tier.amount)}
+                            </option>
+                          ))}
+                        </select>
+                      )}
+                    </div>
                   ))}
                 </div>
                 <p style={{ fontSize: "12px", color: t.textMuted, margin: "8px 0 0" }}>

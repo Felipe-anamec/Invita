@@ -88,10 +88,10 @@ export function RsvpOptionsPanel({
             triggerSaveSettings({ plusOneAllowed: allowed, plusOneMax: allowed ? val : 0 });
           }}
         >
-          <option value={0}>{translate("no1s")}</option>
+          <option value={0}>{translate("onlyTheAccount")}</option>
           {Array.from({ length: 9 }, (_, i) => (
             <option key={i + 1} value={i + 1}>
-              {translate("up")} {i + 1}
+              {translate("upToPeople", { count: i + 2 })}
             </option>
           ))}
         </select>

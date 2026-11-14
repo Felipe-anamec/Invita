@@ -11,10 +11,10 @@ import { Section } from "./ui";
 export function HostsPanel({
   event,
   coHosts,
-  cohostEmail,
-  setCohostEmail,
-  cohostError,
-  handleAddCohost,
+  cohostEmail: _cohostEmail,
+  setCohostEmail: _setCohostEmail,
+  cohostError: _cohostError,
+  handleAddCohost: _handleAddCohost,
   handleRemoveCohost,
   hostDisplayName,
   setHostDisplayName,
@@ -257,29 +257,6 @@ export function HostsPanel({
           </div>
         )}
       </div>
-      {isOwner && (
-        <div style={{ display: "flex", gap: "8px", marginTop: "16px" }}>
-          <input
-            value={cohostEmail}
-            onChange={(e) => setCohostEmail(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") handleAddCohost();
-            }}
-            placeholder={translate("cohostEmailCom")}
-            style={{ ...S.inp, flex: 1 }}
-          />
-          <button
-            onClick={handleAddCohost}
-            disabled={isPending || !cohostEmail.trim()}
-            style={S.smallBtn}
-          >
-            {translate("addCoHost")}
-          </button>
-        </div>
-      )}
-      {isOwner && cohostError && (
-        <div style={{ fontSize: "13px", color: "#f87171", marginTop: "8px" }}>{cohostError}</div>
-      )}
     </Section>
   );
 }

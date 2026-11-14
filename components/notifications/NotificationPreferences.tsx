@@ -8,6 +8,7 @@ import { InlineAlert } from "@/components/ui/AppPrimitives";
 import { Section, Toggle } from "@/components/event/settings-page/ui";
 import { buttonStyle, inviteVars, linkButtonStyle } from "@/components/event/invitations/styles";
 import { APP_SHELL_THEME as APP_THEME, type ResolvedTheme } from "@/lib/theme";
+import { stardustTheme } from "@/components/event/event-page/stardustTheme";
 import type { Category, Channel } from "@/lib/notifications/preferences";
 import type { ManagementData, ManagementScope } from "@/lib/notifications/manage";
 import {
@@ -728,7 +729,7 @@ function EventEditor(props: EditorProps & { embedded: boolean }) {
 export function NotificationPreferences({
   scope,
   initialData,
-  theme = APP_THEME,
+  theme = stardustTheme(APP_THEME),
   embedded = false,
   onStatus,
 }: {

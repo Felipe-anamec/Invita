@@ -46,7 +46,7 @@ export default async function Home() {
   });
 
   return (
-    <main className="w-full min-h-[calc(100vh-4rem)] bg-ground text-ink py-12 md:py-20">
+    <main className="w-full min-h-[calc(100vh-4rem)] text-ink py-12 md:py-20">
       <div className="shell">
         {/* ── Header de Cartelera ── */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-8 border-b border-line mb-10">
@@ -134,7 +134,7 @@ export default async function Home() {
                     )}
 
                     {/* Badge de Fecha */}
-                    <div className="absolute top-3 left-3 bg-white/95 backdrop-blur-xs border border-line rounded-lg px-2.5 py-1 text-xs font-sans font-semibold text-ink shadow-2xs">
+                    <div className="absolute top-3 left-3 bg-[#161412]/80 backdrop-blur-xs border border-white/15 rounded-lg px-2.5 py-1 text-xs font-sans font-semibold text-[#F0EDE8] shadow-2xs">
                       {dateStr}
                     </div>
 
@@ -221,7 +221,7 @@ export default async function Home() {
           </div>
           <div className="flex items-center gap-4">
             <Link href="/auth/sign-in" className="hover:text-ink transition-colors font-medium">
-              Acceso anfitriones
+              Iniciar sesión
             </Link>
             <span>&bull;</span>
             <span>Chile (America/Santiago)</span>

@@ -106,7 +106,7 @@ export function PasswordGate({ slug }: { slug: string }) {
             disabled={!pw.trim() || loading}
             style={{
               padding: "13px",
-              background: "#a855f7",
+              background: "#C45C3E",
               color: "#fff",
               border: "none",
               borderRadius: "12px",

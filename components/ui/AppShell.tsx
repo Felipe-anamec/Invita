@@ -11,7 +11,7 @@ export function AppShell({
     <div
       style={{
         minHeight: "100vh",
-        background: APP_SHELL.pageBg,
+        background: "transparent",
         color: APP_SHELL.textPrimary,
         fontFamily: "inherit",
         ...(center

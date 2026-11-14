@@ -518,6 +518,7 @@
         "openMaps": "Openen in Maps",
         "copied": "Gekopieerd!",
         "copyAddress": "Adres kopiëren",
+        "place": "Plaats",
         "addLocation": "Locatie toevoegen",
         "saving": "Bezig met opslaan…",
         "save": "Opslaan",
@@ -577,7 +578,9 @@
         "description": "Beschrijving",
         "addDescription": "Voeg een beschrijving toe…",
         "coverAlt": "Omslag van {title}",
-        "organizer": "Georganiseerd door {name}"
+        "organizer": "Georganiseerd door {name}",
+        "about": "Over de bijeenkomst",
+        "confirm": "Aanwezigheid bevestigen"
       },
       "DateEdit": {
         "clickEditDateTime": "Klik om datum en tijd te bewerken",
@@ -587,6 +590,7 @@
         "saving": "Bezig met opslaan…",
         "save": "Opslaan",
         "cancel": "Annuleren",
+        "when": "Datum",
         "addCalendar": "Aan agenda toevoegen",
         "googleCalendar": "Google Agenda",
         "icalOutlookIcs": "iCal / Outlook (.ics)"
@@ -1055,6 +1059,11 @@
         "emailOptionalUpdates": "E-mailadres (optioneel, voor updates)",
         "phoneOptionalSmsUpdates": "Telefoonnummer (optioneel, voor sms-updates)",
         "attendeeCount": "Aantal personen",
+        "partySize": "{count, plural, one {# persoon} other {# personen}}",
+        "eachPersonFee": "Tarief per persoon",
+        "yourFee": "Jij",
+        "chooseFee": "Kies een tarief",
+        "accountTotal": "Totaal van dit account: {total}",
         "justMe": "(Alleen ik)",
         "plusOneNames": "Namen van extra gasten",
         "required": "(Verplicht)",
@@ -1809,7 +1818,7 @@
       "approved": "Goedgekeurd",
       "declined": "Afgewezen"
     },
-    "sentWith": "Verzonden met RSVP to Me",
+    "sentWith": "Enviado con Invita. Una aplicación de Anamec",
     "hostedBy": "Georganiseerd door",
     "virtualEvent": "Online evenement",
     "joinLink": "Deelnemen via link",

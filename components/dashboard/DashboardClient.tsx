@@ -71,7 +71,7 @@ export function DashboardClient({
   recentActivities,
   userName,
   userRole,
-  openRegistration,
+  openRegistration: _openRegistration,
 }: DashboardClientProps) {
   const tr = useTranslations("Ui.Dashboard");
   const locale = useLocale();
@@ -239,7 +239,7 @@ export function DashboardClient({
   const getActivityMeta = (type: string) => {
     switch (type) {
       case "rsvp_new":
-        return { Icon: UserCheck, color: "#a855f7" }; // Purple
+        return { Icon: UserCheck, color: "#C45C3E" };
       case "rsvp_update":
         return { Icon: Edit3, color: "#6366f1" }; // Indigo
       case "rsvp_delete":
@@ -258,13 +258,12 @@ export function DashboardClient({
       case "event_location":
         return { Icon: MapPin, color: "#ef4444" }; // Red
       default:
-        return { Icon: Activity, color: "#a855f7" };
+        return { Icon: Activity, color: "#C45C3E" };
     }
   };
 
   // Determine if Guest sees the + New Event card
-  const showNewEventCardForGuest = userRole === "GUEST" && openRegistration;
-  const showNewEventCard = userRole !== "GUEST" || showNewEventCardForGuest;
+  const showNewEventCard = userRole === "HOST" || userRole === "ADMIN";
 
   // We only show + New Event card on active filters where new events belong
   const displayNewEventPlaceholder =
@@ -289,7 +288,7 @@ export function DashboardClient({
               {tr("noUpcomingEvents")}{" "}
               {showNewEventCard && (
                 <Link
-                  href={userRole === "GUEST" ? "/auth/register" : "/dashboard/events/new"}
+                  href="/dashboard/events/new"
                   className="text-[var(--signal)] font-bold hover:underline"
                 >
                   {tr("hostOne")}
@@ -425,15 +424,12 @@ export function DashboardClient({
             >
               {/* + New Event Card (if active and allowed) */}
               {displayNewEventPlaceholder && (
-                <Link
-                  href={userRole === "GUEST" ? "/auth/register" : "/dashboard/events/new"}
-                  style={{ textDecoration: "none" }}
-                >
+                <Link href="/dashboard/events/new" style={{ textDecoration: "none" }}>
                   <div
-                    className="new-event-card rounded-2xl border-2 border-dashed border-black/15 bg-[var(--paper)] flex flex-col items-center justify-center gap-2 p-6 cursor-pointer shadow-xs hover:shadow-md hover:-translate-y-0.5 hover:bg-[var(--ground)] hover:border-[var(--signal)] text-[var(--ink)] transition-all"
+                    className="new-event-card rounded-2xl border-2 border-dashed border-white/15 bg-[var(--paper)] flex flex-col items-center justify-center gap-2 p-6 cursor-pointer shadow-xs hover:shadow-md hover:-translate-y-0.5 hover:bg-[var(--ground)] hover:border-[var(--signal)] text-[var(--ink)] transition-all"
                     style={{ aspectRatio: "16/9" }}
                   >
-                    <div className="w-10 h-10 rounded-xl border border-black/10 bg-[var(--ground)] flex items-center justify-center">
+                    <div className="w-10 h-10 rounded-xl border border-white/10 bg-[var(--ground)] flex items-center justify-center">
                       <Plus size={20} strokeWidth={2.5} />
                     </div>
                     <span className="font-display font-bold text-sm tracking-tight">
@@ -852,7 +848,7 @@ function PillTab({ filter, active, label, count, onClick }: PillTabProps) {
       className={`inline-flex items-center gap-2 px-3.5 py-1.5 text-xs font-sans font-semibold rounded-lg border transition-all ${
         isActive
           ? "bg-[var(--ink)] text-white border-[var(--ink)] shadow-2xs"
-          : "bg-[var(--paper)] text-[var(--muted)] border-[var(--line)] hover:text-[var(--ink)] hover:bg-black/5"
+          : "bg-[var(--paper)] text-[var(--muted)] border-[var(--line)] hover:text-[var(--ink)] hover:bg-white/5"
       }`}
     >
       <span>{label}</span>
@@ -920,7 +916,7 @@ function EventCard({
   return (
     <div style={{ display: "flex", flexDirection: "column", width: "100%" }}>
       {/* 1. Cover Photo Area */}
-      <div className="relative w-full aspect-[16/9] border border-black/10 rounded-2xl overflow-hidden shadow-2xs hover:shadow-md hover:-translate-y-0.5 transition-all bg-[var(--paper)]">
+      <div className="relative w-full aspect-[16/9] border border-white/10 rounded-2xl overflow-hidden shadow-2xs hover:shadow-md hover:-translate-y-0.5 transition-all bg-[var(--paper)]">
         {/* Clickable Image Cover Link */}
         <Link
           href={`/e/${item.slug}`}
@@ -966,7 +962,7 @@ function EventCard({
         </Link>
 
         {/* Date Overlay (Top-Left) */}
-        <div className="absolute top-2.5 left-2.5 bg-white/90 backdrop-blur-xs text-[var(--ink)] border border-black/10 rounded-lg text-[11px] font-sans font-semibold px-2.5 py-1 z-10 pointer-events-none shadow-2xs">
+        <div className="absolute top-2.5 left-2.5 bg-[#161412]/80 backdrop-blur-xs text-[#F0EDE8] border border-white/15 rounded-lg text-[11px] font-sans font-semibold px-2.5 py-1 z-10 pointer-events-none shadow-2xs">
           {formatPartifulDate(item.startAt)}
         </div>
 

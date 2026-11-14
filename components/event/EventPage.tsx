@@ -3,10 +3,12 @@
 import { useTranslations } from "next-intl";
 
 import { useState, useRef, useEffect, useTransition } from "react";
+import { uploadCommentImage } from "@/lib/comment-image-upload";
 import NextImage from "next/image";
 import type { ResolvedTheme } from "@/lib/theme";
 import {
   saveEventField,
+  saveFeeTiers,
   saveCoverImage,
   removeCoverImage,
   addComment,
@@ -28,11 +30,11 @@ import { HostBar } from "./HostBar";
 import QRCode from "qrcode";
 import type { EventData, GuestRsvp } from "./event-page/types";
 import { resolveIconKey, ICON_SET } from "./event-page/helpers";
-import { compressImage } from "@/lib/client-image";
+import { compressImage, prepareCommentImage } from "@/lib/client-image";
 import { buildStyles } from "./event-page/styles";
-import { GuestInviteFriendCard } from "./event-page/GuestInviteFriendCard";
 import { ActivityFeed } from "./event-page/ActivityFeed";
-import { EventAtmosphere } from "./EventAtmosphere";
+import { stardustTheme } from "./event-page/stardustTheme";
+import { PublicationProvider } from "./event-page/publication";
 import type { EffectConfig } from "@/lib/effects";
 import { EventHero } from "./event-page/EventHero";
 import { GuestListSection } from "./event-page/GuestListSection";
@@ -44,6 +46,7 @@ import { PotluckSection } from "./event-page/PotluckSection";
 import { RsvpSection } from "./event-page/RsvpSection";
 import { EventPhotosBlock } from "./event-page/EventPhotosBlock";
 import { FeeCard } from "./event-page/FeeCard";
+import { parseFeeTiers, partyFeeRecord, type FeeTier } from "@/lib/fees";
 import { ShareQrModal } from "./event-page/ShareQrModal";
 import { useCaptcha } from "@/components/ui/CaptchaProvider";
 import { CAPTCHA_RESPONSE_FIELD } from "@/lib/captcha-types";
@@ -55,7 +58,7 @@ export function EventPage({
   event: initial,
   isHost,
   theme,
-  effect = null,
+  effect: _effect = null,
   coverUploadEnabled = false,
   guestRsvp = null,
   sessionUser = null,
@@ -187,7 +190,15 @@ export function EventPage({
     section: EventData["infoSections"][number];
     timer: ReturnType<typeof setTimeout>;
   } | null>(null);
+  const deletingSectionIds = useRef(new Set<string>());
   const [commentText, setCommentText] = useState("");
+  const [commentPhoto, setCommentPhoto] = useState<File | null>(null);
+  const [commentPhotoPreview, setCommentPhotoPreview] = useState<string | null>(null);
+  const [commentPhotoPhase, setCommentPhotoPhase] = useState<"idle" | "preparing" | "uploading">(
+    "idle"
+  );
+  const [commentPhotoError, setCommentPhotoError] = useState<string | null>(null);
+  const commentPhotoPick = useRef(0);
   const [replyingToId, setReplyingToId] = useState<string | null>(null);
   const [replyText, setReplyText] = useState("");
   const [feedPage, setFeedPage] = useState(1);
@@ -260,7 +271,7 @@ export function EventPage({
     };
   }, [event]);
 
-  const t = theme;
+  const t = stardustTheme(theme);
 
   // Shared notice shown to pending guests on the comment, poll, and potluck
   // sections — they may view the event but cannot act until the host approves.
@@ -297,6 +308,15 @@ export function EventPage({
   const maybe = event.rsvps.filter((r) => r.status === "MAYBE");
   const no = event.rsvps.filter((r) => r.status === "NO");
   const totalGoing = going.reduce((s, r) => s + 1 + r.plusOneCount, 0);
+  const recordedFees = going.reduce((sum, rsvp) => {
+    return (
+      sum +
+      (partyFeeRecord([
+        { label: rsvp.feeLabel, amount: rsvp.feeAmount },
+        ...(rsvp.plusOneGuests ?? []),
+      ])?.total ?? 0)
+    );
+  }, 0);
 
   // Saves
   const save = (field: string, value: string) => {
@@ -356,15 +376,67 @@ export function EventPage({
     }
   };
 
+  const clearCommentPhoto = () => {
+    setCommentPhoto(null);
+    setCommentPhotoPreview((current) => {
+      if (current) URL.revokeObjectURL(current);
+      return null;
+    });
+  };
+
+  const pickCommentPhoto = async (file: File | null) => {
+    const generation = commentPhotoPick.current + 1;
+    commentPhotoPick.current = generation;
+    setCommentPhotoError(null);
+    clearCommentPhoto();
+    if (!file) return;
+    setCommentPhotoPhase("preparing");
+    try {
+      const prepared = await prepareCommentImage(file);
+      if (commentPhotoPick.current !== generation) return;
+      const jpeg = new File([prepared], "comentario.jpg", { type: "image/jpeg" });
+      setCommentPhoto(jpeg);
+      setCommentPhotoPreview(URL.createObjectURL(jpeg));
+    } catch (error) {
+      if (commentPhotoPick.current !== generation) return;
+      setCommentPhotoError(error instanceof Error ? error.message : "unreadable");
+    } finally {
+      if (commentPhotoPick.current === generation) setCommentPhotoPhase("idle");
+    }
+  };
+
   const submitComment = async () => {
-    if (!commentText.trim()) return;
+    const body = commentText.trim();
+    if (!body && !commentPhoto) return;
+    if (commentPhotoPhase !== "idle") return;
+    let photoUrl: string | undefined;
+    try {
+      if (commentPhoto) {
+        setCommentPhotoPhase("uploading");
+        const blob = commentPhoto;
+        photoUrl = await runWithCaptcha("image_upload", (token) =>
+          uploadCommentImage({
+            eventId: event.id,
+            guestEditToken,
+            blob,
+            captchaToken: token,
+          })
+        );
+      }
+    } catch {
+      setCommentPhotoPhase("idle");
+      setCommentPhotoError("upload_failed");
+      return;
+    }
+    setCommentPhotoPhase("idle");
     startTransition(async () => {
       const result = await runWithCaptcha("comment", (token) =>
         addComment(
           {
             eventId: event.id,
             guestName: selfAuthorName,
-            body: commentText.trim(),
+            body,
+            photoUrl,
             guestEditToken: guestEditToken ?? undefined,
           },
           token
@@ -372,13 +444,16 @@ export function EventPage({
       );
       if (result.success) {
         setCommentText("");
+        clearCommentPhoto();
+        setCommentPhotoError(null);
         setEvent((e) => ({
           ...e,
           comments: [
             {
               id: result.id!,
               guestName: selfAuthorName,
-              body: commentText.trim(),
+              body,
+              photoUrl: photoUrl ?? null,
               createdAt: new Date(),
               replies: [],
             },
@@ -386,6 +461,8 @@ export function EventPage({
           ],
         }));
         setFeedPage(1);
+      } else {
+        setCommentPhotoError("upload_failed");
       }
     });
   };
@@ -480,18 +557,39 @@ export function EventPage({
 
   const deleteSection = (id: string) => {
     const section = event.infoSections.find((s) => s.id === id);
-    if (!section) return;
+    if (!section || deletingSectionIds.current.has(id)) return;
+    deletingSectionIds.current.add(id);
     // Optimistically hide; commit to DB after 5s unless undone
     setEvent((e) => ({ ...e, infoSections: e.infoSections.filter((s) => s.id !== id) }));
     if (pendingDelete) {
       clearTimeout(pendingDelete.timer);
-      startTransition(() => removeInfoSection(pendingDelete.id).then(() => {}));
+      const previousId = pendingDelete.id;
+      startTransition(() => {
+        removeInfoSection(previousId).catch(() => {
+          deletingSectionIds.current.delete(previousId);
+        });
+      });
     }
     const timer = setTimeout(() => {
       startTransition(async () => {
-        const result = await removeInfoSection(id);
-        if (result?.activityEvent) {
-          setEvent((e) => ({ ...e, activityEvents: [result.activityEvent!, ...e.activityEvents] }));
+        try {
+          const result = await removeInfoSection(id);
+          if (result?.activityEvent) {
+            setEvent((e) => ({
+              ...e,
+              activityEvents: [result.activityEvent!, ...e.activityEvents],
+            }));
+          }
+        } catch {
+          deletingSectionIds.current.delete(id);
+          setEvent((e) =>
+            e.infoSections.some((s) => s.id === id)
+              ? e
+              : {
+                  ...e,
+                  infoSections: [...e.infoSections, section].sort((a, b) => a.order - b.order),
+                }
+          );
         }
       });
       setPendingDelete(null);
@@ -502,6 +600,7 @@ export function EventPage({
   const undoDeleteSection = () => {
     if (!pendingDelete) return;
     clearTimeout(pendingDelete.timer);
+    deletingSectionIds.current.delete(pendingDelete.id);
     setEvent((e) => ({
       ...e,
       infoSections: [...e.infoSections, pendingDelete.section].sort((a, b) => a.order - b.order),
@@ -803,9 +902,16 @@ export function EventPage({
 
   // ── Render ───────────────────────────────────────────────────────────────────
 
+  S.page.background = "transparent";
+  S.page.color = "#F0EDE8";
+  S.container.padding = "12px 16px 120px";
+
+  const confirmHref = `/e/${event.slug}/rsvp?status=GOING${guestEditToken ? `&token=${guestEditToken}` : ""}`;
+
   return (
-    <div style={S.page}>
-      <style>{`
+    <PublicationProvider>
+      <div style={S.page} data-publication="stardust">
+        <style>{`
         .chip-button {
           transition: all 0.2s ease !important;
         }
@@ -817,33 +923,27 @@ export function EventPage({
           transform: scale(0.97) !important;
         }
       `}</style>
-      {/* ── Top nav ── */}
+        {/* ── Top nav ── */}
 
-      <EventAtmosphere theme={t} effect={effect} />
-
-      <div style={S.container}>
-        <EventHero
-          event={event}
-          setEvent={setEvent}
-          detailsRef={detailsRef}
-          titleRef={titleRef}
-          fileInputRef={fileInputRef}
-          renderAvatar={renderAvatar}
-          isUploading={isUploading}
-          isPending={isPending}
-          t={t}
-          save={save}
-          uploadStatus={uploadStatus}
-          handleCoverRemove={handleCoverRemove}
-          handleCoverUpload={handleCoverUpload}
-          isHost={isHost}
-          coverUploadEnabled={coverUploadEnabled}
-        />
-
-        {/* ── Desktop-First Asymmetric 2-Column Grid ── */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start mt-8">
-          {/* Main Column (Left, 8 cols out of 12) */}
-          <div className="lg:col-span-8 flex flex-col gap-6">
+        <div style={S.container}>
+          <EventHero
+            event={event}
+            setEvent={setEvent}
+            detailsRef={detailsRef}
+            titleRef={titleRef}
+            fileInputRef={fileInputRef}
+            renderAvatar={renderAvatar}
+            isUploading={isUploading}
+            isPending={isPending}
+            t={t}
+            save={save}
+            uploadStatus={uploadStatus}
+            handleCoverRemove={handleCoverRemove}
+            handleCoverUpload={handleCoverUpload}
+            isHost={isHost}
+            coverUploadEnabled={coverUploadEnabled}
+            confirmHref={confirmHref}
+          >
             <InfoSectionsBlock
               event={event}
               t={t}
@@ -866,194 +966,199 @@ export function EventPage({
               commitEditSection={commitEditSection}
               moveSection={moveSection}
             />
+          </EventHero>
 
-            <EventPhotosBlock
-              event={event}
-              isHost={isHost}
-              isApprovedGuest={isApprovedGuest}
-              guestEditToken={guestEditToken}
-              guestRsvpId={guestRsvpId}
-              theme={t}
-            />
+          {/* ── Desktop-First Asymmetric 2-Column Grid ── */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start mt-8">
+            {/* Main Column (Left, 8 cols out of 12) */}
+            <div className="lg:col-span-8 flex flex-col gap-6">
+              <EventPhotosBlock
+                event={event}
+                isHost={isHost}
+                isApprovedGuest={isApprovedGuest}
+                guestEditToken={guestEditToken}
+                guestRsvpId={guestRsvpId}
+                theme={t}
+              />
 
-            <PollsSection
-              event={event}
-              isPending={isPending}
-              t={t}
-              S={S}
-              isHost={isHost}
-              rsvpStatus={rsvpStatus}
-              rsvpDone={rsvpDone}
-              guestName={guestName}
-              isPendingGuest={isPendingGuest}
-              newPollOptionTexts={newPollOptionTexts}
-              setNewPollOptionTexts={setNewPollOptionTexts}
-              pendingNoticeStyle={pendingNoticeStyle}
-              handleVote={handleVote}
-              handleAddPollOption={handleAddPollOption}
-            />
+              <PollsSection
+                event={event}
+                isPending={isPending}
+                t={t}
+                S={S}
+                isHost={isHost}
+                rsvpStatus={rsvpStatus}
+                rsvpDone={rsvpDone}
+                guestName={guestName}
+                isPendingGuest={isPendingGuest}
+                newPollOptionTexts={newPollOptionTexts}
+                setNewPollOptionTexts={setNewPollOptionTexts}
+                pendingNoticeStyle={pendingNoticeStyle}
+                handleVote={handleVote}
+                handleAddPollOption={handleAddPollOption}
+              />
 
-            <PotluckSection
-              event={event}
-              t={t}
-              S={S}
-              isHost={isHost}
-              rsvpStatus={rsvpStatus}
-              guestName={guestName}
-              isPendingGuest={isPendingGuest}
-              pendingNoticeStyle={pendingNoticeStyle}
-              claimingItemId={claimingItemId}
-              setClaimingItemId={setClaimingItemId}
-              claimName={claimName}
-              setClaimName={setClaimName}
-              claimQty={claimQty}
-              setClaimQty={setClaimQty}
-              claimItem={claimItem}
-              unclaimItem={unclaimItem}
-            />
+              <PotluckSection
+                event={event}
+                t={t}
+                S={S}
+                isHost={isHost}
+                rsvpStatus={rsvpStatus}
+                guestName={guestName}
+                isPendingGuest={isPendingGuest}
+                pendingNoticeStyle={pendingNoticeStyle}
+                claimingItemId={claimingItemId}
+                setClaimingItemId={setClaimingItemId}
+                claimName={claimName}
+                setClaimName={setClaimName}
+                claimQty={claimQty}
+                setClaimQty={setClaimQty}
+                claimItem={claimItem}
+                unclaimItem={unclaimItem}
+              />
 
-            <GuestListSection
-              event={event}
-              renderAvatar={renderAvatar}
-              t={t}
-              isHost={isHost}
-              going={going}
-              maybe={maybe}
-              no={no}
-              totalGoing={totalGoing}
-            />
+              <GuestListSection
+                event={event}
+                renderAvatar={renderAvatar}
+                t={t}
+                isHost={isHost}
+                going={going}
+                maybe={maybe}
+                no={no}
+                totalGoing={totalGoing}
+              />
 
-            <ActivityFeed
-              event={event}
-              renderAvatar={renderAvatar}
-              isPending={isPending}
-              t={t}
-              S={S}
-              isHost={isHost}
-              isPendingGuest={isPendingGuest}
-              isApprovedGuest={isApprovedGuest}
-              isAdminBypass={isAdminBypass}
-              canViewerComment={canViewerComment}
-              selfAuthorName={selfAuthorName}
-              pendingNoticeStyle={pendingNoticeStyle}
-              guestRsvpId={guestRsvpId}
-              commentText={commentText}
-              setCommentText={setCommentText}
-              replyingToId={replyingToId}
-              setReplyingToId={setReplyingToId}
-              replyText={replyText}
-              setReplyText={setReplyText}
-              feedPage={feedPage}
-              setFeedPage={setFeedPage}
-              updateDraft={updateDraft}
-              setUpdateDraft={setUpdateDraft}
-              notifyOnUpdate={notifyOnUpdate}
-              setNotifyOnUpdate={setNotifyOnUpdate}
-              isPostingUpdate={isPostingUpdate}
-              notificationFeedback={notificationFeedback}
-              submitComment={submitComment}
-              submitReply={submitReply}
-              postUpdate={postUpdate}
-              removeUpdate={removeUpdate}
-              removeActivityEvent={removeActivityEvent}
-            />
+              <ActivityFeed
+                event={event}
+                renderAvatar={renderAvatar}
+                isPending={isPending}
+                t={t}
+                S={S}
+                isHost={isHost}
+                isPendingGuest={isPendingGuest}
+                isApprovedGuest={isApprovedGuest}
+                isAdminBypass={isAdminBypass}
+                canViewerComment={canViewerComment}
+                selfAuthorName={selfAuthorName}
+                pendingNoticeStyle={pendingNoticeStyle}
+                guestRsvpId={guestRsvpId}
+                commentText={commentText}
+                setCommentText={setCommentText}
+                commentPhotoPreview={commentPhotoPreview}
+                commentPhotoPhase={commentPhotoPhase}
+                commentPhotoError={commentPhotoError}
+                pickCommentPhoto={pickCommentPhoto}
+                clearCommentPhoto={clearCommentPhoto}
+                replyingToId={replyingToId}
+                setReplyingToId={setReplyingToId}
+                replyText={replyText}
+                setReplyText={setReplyText}
+                feedPage={feedPage}
+                setFeedPage={setFeedPage}
+                updateDraft={updateDraft}
+                setUpdateDraft={setUpdateDraft}
+                notifyOnUpdate={notifyOnUpdate}
+                setNotifyOnUpdate={setNotifyOnUpdate}
+                isPostingUpdate={isPostingUpdate}
+                notificationFeedback={notificationFeedback}
+                submitComment={submitComment}
+                submitReply={submitReply}
+                postUpdate={postUpdate}
+                removeUpdate={removeUpdate}
+                removeActivityEvent={removeActivityEvent}
+              />
+            </div>
+
+            {/* Sticky Sidebar Rail (Right, 4 cols out of 12) */}
+            <div className="lg:col-span-4 flex flex-col gap-6 lg:sticky lg:top-24">
+              <RsvpSection
+                event={event}
+                t={t}
+                isHost={isHost}
+                guestEditToken={guestEditToken}
+                rsvpStatus={rsvpStatus}
+                rsvpDone={rsvpDone}
+                rsvpApproved={guestRsvp?.approved ?? true}
+              />
+
+              <FeeCard
+                tiers={parseFeeTiers(event.feeTiers)}
+                isHost={isHost}
+                recordedTotal={recordedFees}
+                onSave={(tiers: FeeTier[]) => {
+                  startTransition(async () => {
+                    await runWithCaptcha("event_edit", (token) =>
+                      saveFeeTiers(event.id, tiers, token)
+                    );
+                    setEvent((current) => ({ ...current, feeTiers: tiers }));
+                  });
+                }}
+              />
+
+              <PendingApprovalsCard
+                event={event}
+                renderAvatar={renderAvatar}
+                isPending={isPending}
+                t={t}
+                isHost={isHost}
+                setActiveApproval={setActiveApproval}
+              />
+
+              <GuestSharingCard
+                event={event}
+                t={t}
+                isHost={isHost}
+                eventLinkCopied={eventLinkCopied}
+                setEventLinkCopied={setEventLinkCopied}
+                setShowShareQr={setShowShareQr}
+              />
+            </div>
           </div>
 
-          {/* Sticky Sidebar Rail (Right, 4 cols out of 12) */}
-          <div className="lg:col-span-4 flex flex-col gap-6 lg:sticky lg:top-24">
-            <RsvpSection
-              event={event}
-              t={t}
-              isHost={isHost}
-              guestEditToken={guestEditToken}
-              rsvpStatus={rsvpStatus}
-              rsvpDone={rsvpDone}
-              rsvpApproved={guestRsvp?.approved ?? true}
-            />
-
-            <FeeCard
-              feeDescription={event.feeDescription}
-              isHost={isHost}
-              theme={t}
-              onSave={(val) => save("feeDescription", val)}
-            />
-
-            <PendingApprovalsCard
-              event={event}
-              renderAvatar={renderAvatar}
-              isPending={isPending}
-              t={t}
-              isHost={isHost}
-              setActiveApproval={setActiveApproval}
-            />
-
-            <GuestSharingCard
-              event={event}
-              t={t}
-              isHost={isHost}
-              eventLinkCopied={eventLinkCopied}
-              setEventLinkCopied={setEventLinkCopied}
-              setShowShareQr={setShowShareQr}
-            />
-
-            {/* Guest Invite Friend Block (for private events when guestsCanInvite is enabled) */}
-            {!isHost &&
-              event.visibility === "PRIVATE" &&
-              event.guestsCanInvite &&
-              rsvpDone &&
-              (rsvpStatus === "GOING" || rsvpStatus === "MAYBE") && (
-                <GuestInviteFriendCard
-                  eventId={event.id}
-                  guestToken={guestEditToken ?? ""}
-                  theme={t}
-                />
-              )}
-          </div>
+          <p
+            style={{
+              textAlign: "center",
+              marginTop: "64px",
+              fontSize: "12px",
+              color: t.textMuted,
+              opacity: 0.6,
+            }}
+            className="font-mono uppercase tracking-wider"
+          >
+            Invita &bull; Encuentros y Celebraciones
+          </p>
         </div>
 
-        <p
-          style={{
-            textAlign: "center",
-            marginTop: "64px",
-            fontSize: "12px",
-            color: t.textMuted,
-            opacity: 0.6,
-          }}
-          className="font-mono uppercase tracking-wider"
-        >
-          Invita &bull; Encuentros y Celebraciones
-        </p>
-      </div>
+        {/* ── Host Bar ── */}
+        {isHost && (
+          <HostBar
+            eventId={event.id}
+            eventSlug={event.slug}
+            theme={t}
+            visibility={event.visibility}
+            channelConfig={channelConfig}
+          />
+        )}
 
-      {/* ── Host Bar ── */}
-      {isHost && (
-        <HostBar
-          eventId={event.id}
-          eventSlug={event.slug}
-          theme={t}
-          visibility={event.visibility}
-          channelConfig={channelConfig}
+        <ShareQrModal
+          t={t}
+          showShareQr={showShareQr}
+          setShowShareQr={setShowShareQr}
+          qrDataUrl={qrDataUrl}
+          setQrDataUrl={setQrDataUrl}
         />
-      )}
 
-      <ShareQrModal
-        t={t}
-        showShareQr={showShareQr}
-        setShowShareQr={setShowShareQr}
-        qrDataUrl={qrDataUrl}
-        setQrDataUrl={setQrDataUrl}
-      />
-
-      <ApprovalMessageModal
-        t={t}
-        S={S}
-        activeApproval={activeApproval}
-        setActiveApproval={setActiveApproval}
-        approvalMessage={approvalMessage}
-        setApprovalMessage={setApprovalMessage}
-        handleApprove={handleApprove}
-        handleDecline={handleDecline}
-      />
-    </div>
+        <ApprovalMessageModal
+          t={t}
+          S={S}
+          activeApproval={activeApproval}
+          setActiveApproval={setActiveApproval}
+          approvalMessage={approvalMessage}
+          setApprovalMessage={setApprovalMessage}
+          handleApprove={handleApprove}
+          handleDecline={handleDecline}
+        />
+      </div>
+    </PublicationProvider>
   );
 }

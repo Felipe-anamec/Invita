@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Invita — Polvo estelar</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background: #090807;
+      color: #F0EDE8;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    /* Canvas fijo — siempre detrás de todo */
+    #particle-canvas {
+      position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    }
+
+    .page { position: relative; z-index: 1; }
+
+    /* ─── Navbar ─────────────────────────────────────────── */
+    .navbar {
+      position: sticky; top: 0; z-index: 50;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 16px 32px;
+      background: rgba(9,8,7,0.65);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid rgba(255,255,255,0.07);
+    }
+    .logo {
+      display: flex; align-items: center; gap: 8px;
+      font-weight: 600; font-size: 1.1rem; letter-spacing: -0.02em; color: #fff;
+    }
+    .logo-dot { width: 9px; height: 9px; background: #C45C3E; border-radius: 50%; }
+    .avatar {
+      width: 34px; height: 34px; border-radius: 50%;
+      background: #2D2A28; color: white;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 600; font-size: 0.82rem;
+    }
+
+    /* ─── Hero ───────────────────────────────────────────── */
+    .hero {
+      position: relative;
+      height: 54vh; min-height: 400px; max-height: 580px;
+      margin: 20px 24px 0;
+      border-radius: 28px; overflow: hidden;
+      box-shadow: 0 24px 80px rgba(0,0,0,0.6);
+    }
+    .hero-img { width: 100%; height: 100%; object-fit: cover; object-position: center 40%; display: block; }
+    .hero-overlay {
+      position: absolute; inset: 0;
+      background: linear-gradient(to top, rgba(6,5,4,0.90) 0%, rgba(6,5,4,0.44) 42%, rgba(6,5,4,0.12) 100%);
+    }
+    .hero-content {
+      position: absolute; inset: 0;
+      display: flex; flex-direction: column; justify-content: space-between;
+      padding: 32px 40px 0; color: white;
+    }
+    .org-chip {
+      display: inline-flex; align-items: center; gap: 10px;
+      background: rgba(255,255,255,0.13); backdrop-filter: blur(10px);
+      padding: 6px 14px 6px 6px; border-radius: 100px;
+      font-size: 0.87rem; font-weight: 500;
+    }
+    .org-avatar {
+      width: 26px; height: 26px; border-radius: 50%; background: #5B4CF5;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.72rem; font-weight: 600;
+    }
+    .hero-title {
+      font-family: 'Playfair Display', Georgia, serif;
+      font-size: clamp(1.65rem, 3.2vw, 2.7rem);
+      font-weight: 700; line-height: 1.18;
+      letter-spacing: -0.02em; max-width: 600px;
+      text-shadow: 0 2px 24px rgba(0,0,0,0.4);
+      padding-bottom: 24px;
+    }
+    .hero-panel {
+      display: flex; align-items: stretch;
+      background: rgba(22, 20, 18, 0.45);
+      backdrop-filter: blur(32px) saturate(1.6);
+      -webkit-backdrop-filter: blur(32px) saturate(1.6);
+      border-top: 1px solid rgba(255,255,255,0.20);
+      padding: 0 32px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .hero-panel::-webkit-scrollbar { display: none; }
+
+    .panel-cell {
+      display: flex; align-items: center; gap: 12px;
+      flex: 1 1 auto; min-width: max-content;
+      padding: 16px 18px 16px 0;
+      border-right: 1px solid rgba(255,255,255,0.12);
+      margin-right: 18px;
+    }
+    .panel-cell:last-child {
+      border-right: none; margin-right: 0;
+      flex: 0 0 auto; padding-right: 0;
+    }
+    .cell-icon {
+      width: 36px; height: 36px; border-radius: 10px;
+      background: rgba(255,255,255,0.14);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.05rem; flex-shrink: 0;
+      border: 1px solid rgba(255,255,255,0.12);
+    }
+    .cell-label {
+      font-size: 0.65rem; font-weight: 600;
+      text-transform: uppercase; letter-spacing: 0.08em;
+      color: rgba(255,255,255,0.50); margin-bottom: 2px;
+    }
+    .cell-value { font-size: 0.88rem; font-weight: 600; color: #fff; white-space: nowrap; }
+    .cell-sub { font-size: 0.74rem; color: rgba(255,255,255,0.55); margin-top: 1px; }
+    .cell-sub.yes { color: #8BE8B0; font-weight: 600; }
+    .cell-sub.no  { color: #F09885; font-weight: 600; }
+    .btn-primary {
+      background: #C45C3E; color: white; border: none;
+      padding: 13px 24px; border-radius: 13px;
+      font-weight: 600; font-size: 0.88rem; font-family: inherit;
+      cursor: pointer; transition: background 0.2s, transform 0.15s, box-shadow 0.2s;
+      white-space: nowrap;
+      box-shadow: 0 4px 16px rgba(196, 92, 62, 0.35);
+    }
+    .btn-primary:hover {
+      background: #A84A30;
+      transform: translateY(-1px);
+      box-shadow: 0 6px 22px rgba(196, 92, 62, 0.45);
+    }
+
+    /* ─── Contenido ──────────────────────────────────────── */
+    .content { max-width: 1100px; margin: 0 auto; padding: 52px 32px 120px; }
+    .section-label {
+      font-size: 0.78rem; font-weight: 600; text-transform: uppercase;
+      letter-spacing: 0.07em; color: rgba(240,237,232,0.38); margin-bottom: 16px;
+    }
+    .about {
+      background: rgba(26,25,22,0.80); backdrop-filter: blur(12px);
+      border-radius: 20px; padding: 36px 40px;
+      border: 1px solid rgba(255,255,255,0.08);
+      box-shadow: 0 12px 48px rgba(0,0,0,0.5);
+    }
+    .about h2 {
+      font-family: 'Playfair Display', Georgia, serif;
+      font-size: 1.5rem; margin-bottom: 10px; letter-spacing: -0.01em; color: #F0EDE8;
+    }
+    .about p { color: rgba(240,237,232,0.5); max-width: 640px; font-size: 1rem; }
+  </style>
+</head>
+<body>
+
+<canvas id="particle-canvas"></canvas>
+
+<div class="page">
+  <nav class="navbar">
+    <div class="logo"><div class="logo-dot"></div>invita</div>
+    <div class="avatar">FE</div>
+  </nav>
+
+  <section class="hero">
+    <img class="hero-img"
+      src="https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1600&q=80"
+      alt="Quincho moderno">
+    <div class="hero-overlay"></div>
+    <div class="hero-content">
+      <div>
+        <div class="org-chip">
+          <div class="org-avatar">F</div>
+          Organizado por Felipe Lagos
+        </div>
+      </div>
+      <h1 class="hero-title">Segundo Encuentro<br>Comunidad San Pablo 2025 – Nov 2026</h1>
+      <div class="hero-panel">
+        <div class="panel-cell">
+          <div class="cell-icon">📅</div>
+          <div>
+            <div class="cell-label">Fecha</div>
+            <div class="cell-value">dom 29 nov 2026</div>
+            <div class="cell-sub">11:00 hrs</div>
+          </div>
+        </div>
+        <div class="panel-cell">
+          <div class="cell-icon">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.8)" stroke-width="2.2">
+              <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
+              <circle cx="12" cy="10" r="3"/>
+            </svg>
+          </div>
+          <div>
+            <div class="cell-label">Lugar</div>
+            <div class="cell-value">Quincho Grande P25</div>
+            <div class="cell-sub">San Pablo 4025</div>
+          </div>
+        </div>
+        <div class="panel-cell">
+          <div class="cell-icon">🎁</div>
+          <div><div class="cell-label">Lista de regalos</div><div class="cell-value">este otro más</div></div>
+        </div>
+        <div class="panel-cell">
+          <div class="cell-icon">🅿️</div>
+          <div><div class="cell-label">Aparcamiento</div><div class="cell-value">sí hay</div></div>
+        </div>
+        <div class="panel-cell">
+          <div class="cell-icon">🛏️</div>
+          <div><div class="cell-label">Alojamiento</div><div class="cell-sub no">eso no hay</div></div>
+        </div>
+        <div class="panel-cell">
+          <div class="cell-icon">🍷</div>
+          <div><div class="cell-label">Comida y bebida</div><div class="cell-value">carnesita</div></div>
+        </div>
+        <div class="panel-cell">
+          <button class="btn-primary">Confirmar asistencia</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <main class="content">
+    <div class="section-label">Sobre el encuentro</div>
+    <div class="about">
+      <h2>Un momento para la comunidad</h2>
+      <p>Nos reunimos otra vez para compartir, comer rico y seguir construyendo comunidad.
+         Trae ganas, buena onda y lo que quieras aportar a la mesa.</p>
+    </div>
+  </main>
+</div>
+
+<script>
+// ─────────────────────────────────────────────────────────────────────────────
+//  ARQUITECTURA DE CAPAS
+//
+//  dustCanvas  — solo partículas blancas. Nada más.
+//                Single beginPath → fill. Una draw call para 5000 puntos.
+//
+//  colorCanvas — campo de color: gradientes radiales animados (las "máscaras").
+//                NO toca el fondo. Solo define qué color/brillo hay en cada zona.
+//
+//  Composición final:
+//    colorCanvas × destination-in(dustCanvas)
+//    → el color queda visible SOLO donde hay partículas
+//    → fondo negro = puro negro, sin contaminar
+//
+//  Resultado en main canvas: polvo coloreado sobre negro absoluto.
+// ─────────────────────────────────────────────────────────────────────────────
+
+const main    = document.getElementById('particle-canvas');
+const mainCtx = main.getContext('2d');
+
+let W = window.innerWidth;
+let H = window.innerHeight;
+
+// Dos canvas offscreen (ocultos, no en el DOM)
+const dustCanvas  = document.createElement('canvas');
+const colorCanvas = document.createElement('canvas');
+const dustCtx     = dustCanvas.getContext('2d');
+const colorCtx    = colorCanvas.getContext('2d');
+
+function resize() {
+  W = window.innerWidth;
+  H = window.innerHeight;
+  main.width = dustCanvas.width = colorCanvas.width  = W;
+  main.height= dustCanvas.height= colorCanvas.height = H;
+}
+resize();
+window.addEventListener('resize', resize);
+
+// ── Mouse ────────────────────────────────────────────────────
+const mouse = { x: -9999, y: -9999 };
+window.addEventListener('mousemove', e => { mouse.x = e.clientX; mouse.y = e.clientY; });
+window.addEventListener('mouseleave', () => { mouse.x = -9999; mouse.y = -9999; });
+
+// ─────────────────────────────────────────────────────────────
+//  PARTÍCULAS — agnósticas al color
+//  Solo posición + velocidad. Nada de color, nada de alpha propio.
+// ─────────────────────────────────────────────────────────────
+const COUNT = 5200;
+
+// Pool de arrays planos — más cache-friendly que objetos
+const px   = new Float32Array(COUNT);  // posición x
+const py   = new Float32Array(COUNT);  // posición y
+const pvx  = new Float32Array(COUNT);  // velocidad x
+const pvy  = new Float32Array(COUNT);  // velocidad y
+const pr   = new Float32Array(COUNT);  // radio
+const pf1  = new Float32Array(COUNT);  // frecuencia ondas x
+const pf2  = new Float32Array(COUNT);  // frecuencia ondas y
+const pp1  = new Float32Array(COUNT);  // fase x
+const pp2  = new Float32Array(COUNT);  // fase y
+const pam  = new Float32Array(COUNT);  // amplitud orgánica
+
+const TAU = Math.PI * 2;
+
+for (let i = 0; i < COUNT; i++) {
+  px[i]  = Math.random() * W;
+  py[i]  = Math.random() * H;
+
+  const a = Math.random() * TAU;
+  const s = Math.random() * 0.22 + 0.03;
+  pvx[i] = Math.cos(a) * s;
+  pvy[i] = Math.sin(a) * s;
+
+  // Polvo fino auténtico: micromotas diminutas (subpíxel a 1px)
+  pr[i]  = Math.random() < 0.85
+    ? Math.random() * 0.30 + 0.25   // 85% polvo ultrafino
+    : Math.random() * 0.35 + 0.55;  // 15% motas ligeramente visibles
+
+  pf1[i] = Math.random() * 0.00032 + 0.00010;
+  pf2[i] = Math.random() * 0.00028 + 0.00009;
+  pp1[i] = Math.random() * TAU;
+  pp2[i] = Math.random() * TAU;
+  pam[i] = Math.random() * 0.0055 + 0.0018;
+}
+
+function updateParticles(t) {
+  const mr2 = 110 * 110; // radio² del cursor
+  const mx  = mouse.x;
+  const my  = mouse.y;
+
+  for (let i = 0; i < COUNT; i++) {
+    // Movimiento orgánico: dos ondas de baja frecuencia en ejes distintos
+    pvx[i] += Math.sin(t * pf1[i] + pp1[i]) * pam[i];
+    pvy[i] += Math.cos(t * pf2[i] + pp2[i]) * pam[i];
+
+    // Repulsión del cursor
+    const dx  = px[i] - mx;
+    const dy  = py[i] - my;
+    const d2  = dx * dx + dy * dy;
+    if (d2 < mr2 && d2 > 0.5) {
+      const inv = 0.28 / Math.sqrt(d2);  // fuerza inversamente proporcional a distancia
+      pvx[i] += dx * inv * (1 - d2 / mr2);
+      pvy[i] += dy * inv * (1 - d2 / mr2);
+    }
+
+    // Cap de velocidad
+    const spd2 = pvx[i] * pvx[i] + pvy[i] * pvy[i];
+    if (spd2 > 1.44) { // max 1.2 px/frame
+      const inv = 1.2 / Math.sqrt(spd2);
+      pvx[i] *= inv;
+      pvy[i] *= inv;
+    }
+
+    px[i] += pvx[i];
+    py[i] += pvy[i];
+
+    pvx[i] *= 0.980;
+    pvy[i] *= 0.980;
+
+    // Wraparound
+    if (px[i] < 0)  px[i] = W;
+    if (px[i] > W)  px[i] = 0;
+    if (py[i] < 0)  py[i] = H;
+    if (py[i] > H)  py[i] = 0;
+  }
+}
+
+function drawDust(t) {
+  dustCtx.clearRect(0, 0, W, H);
+  dustCtx.fillStyle = '#ffffff';
+
+  // Usamos micro-rectángulos de 1x1 px para el polvo fino (alpha sólido, sin borrosidad)
+  // y círculos subpíxel para los demás, dando aspecto de auténtico polvo suspendido.
+  dustCtx.beginPath();
+  for (let i = 0; i < COUNT; i++) {
+    const x = px[i];
+    const y = py[i];
+    const r = pr[i];
+    dustCtx.moveTo(x + r, y);
+    dustCtx.arc(x, y, r, 0, TAU);
+  }
+  dustCtx.fill();
+}
+
+// ─────────────────────────────────────────────────────────────
+//  MÁSCARAS DE COLOR — gradientes animados independientes
+//  Cada blob tiene: posición base, drift sinusoidal, hue, saturación,
+//  brillo y velocidad de drift de hue (iridiscencia).
+// ─────────────────────────────────────────────────────────────
+const BLOBS = [
+  //  bx    by    r     h0    dh      sat  lit  peak  sx       sy       px     py
+  //  1. Oro puro — cálido y resplandeciente
+  [  0.22, 0.40, 650,   42,  0.0006, 95,  68,  1.00, 0.00008, 0.00007, 0.00, 1.20 ],
+  //  2. Plata cósmica — destello blanco-plateado
+  [  0.80, 0.28, 600,  215,  0.0004, 30,  92,  1.00, 0.00006, 0.00008, 1.80, 0.50 ],
+  //  3. Iridiscencia amatista / violeta
+  [  0.35, 0.85, 680,  285,  0.0028, 88,  76,  0.95, 0.00007, 0.00009, 2.50, 2.80 ],
+  //  4. Iridiscencia cian / aguamarina
+  [  0.72, 0.72, 620,  188,  0.0022, 90,  74,  0.95, 0.00009, 0.00006, 3.20, 1.60 ],
+  //  5. Iridiscencia rosa-champán
+  [  0.50, 0.18, 560,  340,  0.0018, 85,  78,  0.90, 0.00007, 0.00008, 1.10, 2.20 ],
+];
+
+function buildColorField(t) {
+  colorCtx.clearRect(0, 0, W, H);
+
+  // ── Capa base: polvo visible en todo el canvas con brillo plateado suave
+  colorCtx.globalCompositeOperation = 'source-over';
+  colorCtx.fillStyle = 'rgba(215, 225, 240, 0.35)';
+  colorCtx.fillRect(0, 0, W, H);
+
+  // ── Blobs de color: usamos 'lighter' para fusionar zonas y crear transiciones iridiscentes
+  colorCtx.globalCompositeOperation = 'lighter';
+  for (const b of BLOBS) {
+    const [bx, by, r, h0, dh, sat, lit, peak, sx, sy, phx, phy] = b;
+
+    // Posición oscilante con danza orgánica
+    const cx = (bx + Math.sin(t * sx + phx) * 0.18) * W;
+    const cy = (by + Math.cos(t * sy + phy) * 0.18) * H;
+
+    // Hue que deriva en el tiempo
+    const hue = (h0 + t * dh) % 360;
+
+    // Pulso de radio
+    const rad = r * (0.90 + Math.sin(t * sy * 1.5 + phx) * 0.15);
+
+    const g = colorCtx.createRadialGradient(cx, cy, 0, cx, cy, rad);
+    g.addColorStop(0,    `hsla(${hue}, ${sat}%, ${lit}%, ${peak})`);
+    g.addColorStop(0.35, `hsla(${hue}, ${sat}%, ${lit - 5}%, ${peak * 0.75})`);
+    g.addColorStop(0.70, `hsla(${hue}, ${sat}%, ${lit - 15}%, ${peak * 0.35})`);
+    g.addColorStop(1,    `hsla(${hue}, ${sat}%, 50%, 0)`);
+
+    colorCtx.fillStyle = g;
+    colorCtx.fillRect(0, 0, W, H);
+  }
+
+  // ── Foco del cursor: haz de luz dorada e iridiscente que envuelve el mouse
+  if (mouse.x > 0) {
+    const hueCursor = (t * 0.05) % 360;
+    const cg = colorCtx.createRadialGradient(mouse.x, mouse.y, 0, mouse.x, mouse.y, 180);
+    cg.addColorStop(0,   'rgba(255, 255, 255, 1.0)');
+    cg.addColorStop(0.25, `hsla(45, 100%, 75%, 0.9)`);
+    cg.addColorStop(0.6,  `hsla(${hueCursor}, 90%, 70%, 0.5)`);
+    cg.addColorStop(1,    'rgba(0, 0, 0, 0)');
+    colorCtx.fillStyle = cg;
+    colorCtx.fillRect(0, 0, W, H);
+  }
+
+  // ── Máscara final: destination-in con el canvas de polvo
+  //    El color queda visible ÚNICAMENTE en las partículas de polvo.
+  //    El fondo no se tiñe jamás.
+  colorCtx.globalCompositeOperation = 'destination-in';
+  colorCtx.drawImage(dustCanvas, 0, 0);
+
+  // Reset del compositing
+  colorCtx.globalCompositeOperation = 'source-over';
+}
+
+// ─────────────────────────────────────────────────────────────
+//  LOOP PRINCIPAL
+// ─────────────────────────────────────────────────────────────
+function loop(t) {
+  requestAnimationFrame(loop);
+
+  // 1. Actualizar física de partículas
+  updateParticles(t);
+
+  // 2. Renderizar partículas blancas en dustCanvas con parpadeo
+  drawDust(t);
+
+  // 3. Construir campo de color y aplicar máscara
+  buildColorField(t);
+
+  // 4. Componer: fondo negro + polvo coloreado potenciado
+  mainCtx.fillStyle = '#090807';
+  mainCtx.fillRect(0, 0, W, H);
+
+  // 'screen' sobre negro permite que los micropuntos de polvo brillen
+  mainCtx.globalCompositeOperation = 'screen';
+  mainCtx.drawImage(colorCanvas, 0, 0);
+  mainCtx.drawImage(colorCanvas, 0, 0); // Segunda pasada: potencia el brillo óptico del polvo fino
+  mainCtx.globalCompositeOperation = 'source-over';
+}
+
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

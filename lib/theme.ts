@@ -14,24 +14,24 @@ export type BaseTheme = "DARK" | "SOFT" | "BOLD";
 
 // Single source of truth for the app shell (non-event pages: dashboard, auth, home)
 export const APP_SHELL = {
-  pageBg: "#f5f4ef",
-  accent: "#ff4b17",
-  accentSecondary: "#1c1c1a",
-  textPrimary: "#1c1c1a",
-  textSecondary: "#4a4a45",
-  textMuted: "#6e6e66",
-  textTertiary: "#8c8c85",
-  navBorder: "rgba(28, 28, 26, 0.08)",
-  cardBg: "#ffffff",
-  cardBg2: "#fafaf7",
-  cardBorder: "rgba(28, 28, 26, 0.1)",
-  cardRadius: "16px",
+  pageBg: "#090807",
+  accent: "#C45C3E",
+  accentSecondary: "#1a1916",
+  textPrimary: "#F0EDE8",
+  textSecondary: "rgba(240,237,232,0.72)",
+  textMuted: "rgba(240,237,232,0.5)",
+  textTertiary: "rgba(240,237,232,0.38)",
+  navBorder: "rgba(255,255,255,0.1)",
+  cardBg: "rgba(26,25,22,0.82)",
+  cardBg2: "rgba(22,20,18,0.9)",
+  cardBorder: "rgba(255,255,255,0.1)",
+  cardRadius: "20px",
   itemRadius: "10px",
-  authCardRadius: "16px",
-  inputBg: "#ffffff",
-  inputBorder: "rgba(28, 28, 26, 0.15)",
+  authCardRadius: "20px",
+  inputBg: "rgba(255,255,255,0.06)",
+  inputBorder: "rgba(255,255,255,0.14)",
   inputRadius: "10px",
-  btnRadius: "10px",
+  btnRadius: "13px",
 } as const;
 
 export const BASE_THEMES: {
@@ -853,58 +853,10 @@ export function resolveTheme(
   const key = [base, gradientFrom, gradientTo, accentColor, cardOpacity, fontId].join("|");
   const cached = resolvedCache.get(key);
   if (cached) return cached;
-  const raw = readableText(
+  const theme = readableText(
     resolveBaseLook(base, gradientFrom, gradientTo, accentColor, cardOpacity, fontId),
     base
   );
-
-  // ── Invita light-shell overrides ────────────────────────────────────────────
-  // The event body now renders on var(--ground)/#e9e9e5. We replace Joe's dark-
-  // purple structural tokens (cardBg, textPrimary, borders, inputs…) with Invita
-  // values so every child component (ActivityFeed, GuestList, etc.) that reads
-  // `t.textMuted` / `t.cardBg` etc. gets readable light-theme values.
-  // Accent, hero text, and gradientFrom/To are preserved — they're still used by
-  // EventHero for the cover section.
-  const theme: ResolvedTheme = {
-    ...raw,
-    // Page/background tokens are now handled by CSS vars in styles.ts; set them
-    // to transparent so any stray inline `style={{ background: t.pageBg }}` is harmless.
-    pageBg: "var(--ground)",
-    pageDecoration: "none" as ResolvedTheme["pageDecoration"],
-    // Card styling — matches EventCard.tsx softened treatment
-    cardBg: "var(--paper)",
-    cardBgAlpha: 1,
-    cardBorder: "rgba(28, 28, 26, 0.1)",
-    cardRadius: "16px",
-    cardShadow: "0 4px 20px -2px rgba(24, 24, 20, 0.05), 0 2px 6px -1px rgba(24, 24, 20, 0.03)",
-    // Text
-    textPrimary: "#1c1c1a",
-    textSecondary: "#4a4a45",
-    textMuted: "#6e6e66",
-    // Hero text (title, date, byline placed on the page ground)
-    heroText: "#1c1c1a",
-    heroTextSecondary: "#4a4a45",
-    heroTextMuted: "#6e6e66",
-    heroTextShadow: "none",
-    heroScrim: undefined,
-    // Inputs
-    inputBg: "#ffffff",
-    inputBorder: "rgba(28, 28, 26, 0.15)",
-    inputText: "#1c1c1a",
-    inputPlaceholder: "#6e6e66",
-    // Pills / chips
-    pillBg: "rgba(28, 28, 26, 0.04)",
-    pillBorder: "rgba(28, 28, 26, 0.08)",
-    // Badge
-    badgeBg: "rgba(255, 75, 23, 0.08)",
-    badgeText: "#ff4b17",
-    // Buttons
-    btnRadius: "10px",
-    btnFontWeight: "600",
-    btnTransform: "none",
-    // Heading font: keep custom font if set, otherwise Invita display font
-    headingFont: raw.headingFont !== "inherit" ? raw.headingFont : "var(--font-display)",
-  };
 
   if (resolvedCache.size >= RESOLVED_CACHE_LIMIT) resolvedCache.clear();
   resolvedCache.set(key, theme);

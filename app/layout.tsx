@@ -4,6 +4,7 @@ import { loadMessages } from "@/i18n/catalogs";
 import { locales } from "@/i18n/config";
 import { getSessionUser } from "@/lib/session-user";
 import GlobalHeader from "@/components/ui/GlobalHeader";
+import { StardustField } from "@/components/event/StardustField";
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Bricolage_Grotesque, Instrument_Sans, Geist_Mono } from "next/font/google";
@@ -35,11 +36,8 @@ const baseMetadata: Metadata = {
   },
   manifest: "/site.webmanifest",
   icons: {
-    icon: [
-      { url: "/favicon.ico", sizes: "48x48" },
-      { url: "/icon.svg", type: "image/svg+xml" },
-    ],
-    apple: "/apple-icon.png",
+    icon: [{ url: "/icon.svg?v=2", type: "image/svg+xml" }],
+    apple: "/apple-icon",
   },
   openGraph: {
     type: "website",
@@ -69,9 +67,12 @@ export default async function RootLayout({
       className={`${bricolageGrotesque.variable} ${instrumentSans.variable} ${geistMono.variable} ${themeFontVariables} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col bg-ground text-ink font-sans selection:bg-signal selection:text-white">
+        <StardustField />
         <NextIntlClientProvider locale={locale} messages={{ Ui: messages.Ui }}>
-          <GlobalHeader user={user} />
-          <div className="flex-1 w-full">{children}</div>
+          <div className="relative z-10 flex min-h-full flex-1 flex-col">
+            <GlobalHeader user={user} />
+            <div className="flex-1 w-full">{children}</div>
+          </div>
         </NextIntlClientProvider>
       </body>
     </html>

@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session-user";
 import { resolveEventAccess } from "@/lib/eventAccess";
 import { resolveTheme } from "@/lib/theme";
+import { stardustTheme } from "@/components/event/event-page/stardustTheme";
 import { RsvpFlow } from "@/components/rsvp/RsvpFlow";
 import { getChannelConfig } from "@/lib/config";
 import { resolveEffectConfig } from "@/lib/effects";
@@ -68,13 +69,15 @@ export default async function RsvpPage({ params, searchParams }: Props) {
   const { decision } = await resolveEventAccess(event, slug, { token });
   if (decision !== "granted") redirect(`/e/${slug}`);
 
-  const theme = resolveTheme(
-    event.theme?.baseTheme ?? "DARK",
-    event.theme?.gradientFrom ?? "#7c3aed",
-    event.theme?.gradientTo ?? "#1e40af",
-    event.theme?.accentColor ?? "#a855f7",
-    event.theme?.cardOpacity,
-    event.theme?.fontId
+  const theme = stardustTheme(
+    resolveTheme(
+      event.theme?.baseTheme ?? "DARK",
+      event.theme?.gradientFrom ?? "#7c3aed",
+      event.theme?.gradientTo ?? "#1e40af",
+      event.theme?.accentColor ?? "#a855f7",
+      event.theme?.cardOpacity,
+      event.theme?.fontId
+    )
   );
   const effect = resolveEffectConfig(event.theme);
 
@@ -92,6 +95,7 @@ export default async function RsvpPage({ params, searchParams }: Props) {
     maybeEnabled: event.maybeEnabled,
     questionnaireEnabled: event.questionnaireEnabled,
     rsvpFields: event.rsvpFields,
+    feeTiers: event.feeTiers,
     polls: event.polls,
     potluckItems: event.potluckItems,
   };
@@ -120,6 +124,7 @@ export default async function RsvpPage({ params, searchParams }: Props) {
           plusOneCount: rsvp.plusOneCount,
           note: rsvp.note,
           plusOneGuests: rsvp.plusOneGuests,
+          feeLabel: rsvp.feeLabel,
           answers: rsvp.answers.map((a) => ({ rsvpFieldId: a.rsvpFieldId, value: a.value })),
           // #754: pass only whether a contact exists, never the contact itself.
           hasContact: !!(rsvp.guestEmail || rsvp.guestPhone),

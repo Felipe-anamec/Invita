@@ -21,6 +21,7 @@ export function LocationEdit({
   virtualUrl: initialVirtualUrl,
   isHost,
   theme: t,
+  variant = "stack",
   onSave,
 }: {
   eventId: string;
@@ -30,6 +31,7 @@ export function LocationEdit({
   virtualUrl: string | null;
   isHost: boolean;
   theme: ResolvedTheme;
+  variant?: "stack" | "cell";
   onSave: (data: {
     locationType: LocationType;
     locationName: string | null;
@@ -120,19 +122,33 @@ export function LocationEdit({
     });
   };
 
-  const cardStyle: React.CSSProperties = {
-    display: "flex",
-    alignItems: "flex-start",
-    gap: "12px",
-    padding: "16px",
-    borderRadius: t.cardRadius,
-    background: t.cardBg,
-    border: `1px solid ${t.cardBorder}`,
-    backdropFilter: "blur(12px)",
-    marginBottom: "24px",
-    textDecoration: "none",
-    color: "inherit",
-  };
+  const cardStyle: React.CSSProperties =
+    variant === "cell"
+      ? {
+          display: "flex",
+          alignItems: "center",
+          gap: "12px",
+          padding: 0,
+          marginBottom: 0,
+          background: "transparent",
+          border: "none",
+          textDecoration: "none",
+          color: "#fff",
+          minWidth: "max-content",
+        }
+      : {
+          display: "flex",
+          alignItems: "flex-start",
+          gap: "12px",
+          padding: "16px",
+          borderRadius: t.cardRadius,
+          background: t.cardBg,
+          border: `1px solid ${t.cardBorder}`,
+          backdropFilter: "blur(12px)",
+          marginBottom: "24px",
+          textDecoration: "none",
+          color: "inherit",
+        };
 
   const editCardStyle: React.CSSProperties = isHost
     ? { ...cardStyle, cursor: "pointer" }
@@ -143,8 +159,62 @@ export function LocationEdit({
     (initialType === "PHYSICAL" && (initialName || initialAddress)) ||
     (initialType === "VIRTUAL" && initialVirtualUrl);
 
+  const placeValue =
+    initialType === "VIRTUAL"
+      ? translate("virtualEvent")
+      : initialType === "TBD"
+        ? translate("determinedTbd")
+        : initialName || initialAddress || translate("place");
+  const placeSub =
+    initialType === "PHYSICAL"
+      ? initialName
+        ? initialAddress
+        : null
+      : initialType === "VIRTUAL"
+        ? translate("clickJoin")
+        : null;
+
   const locationCardInner =
-    initialType === "PHYSICAL" ? (
+    variant === "cell" ? (
+      <>
+        <div
+          style={{
+            width: "36px",
+            height: "36px",
+            borderRadius: "10px",
+            background: "rgba(255,255,255,0.14)",
+            border: "1px solid rgba(255,255,255,0.12)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            flexShrink: 0,
+          }}
+        >
+          {initialType === "VIRTUAL" ? <Video size={16} /> : <MapPin size={16} />}
+        </div>
+        <div>
+          <div
+            style={{
+              fontSize: "0.65rem",
+              fontWeight: 600,
+              letterSpacing: "0.08em",
+              textTransform: "uppercase",
+              color: "rgba(255,255,255,0.5)",
+            }}
+          >
+            {translate("place")}
+          </div>
+          <div style={{ fontSize: "0.88rem", fontWeight: 600, whiteSpace: "nowrap" }}>
+            {placeValue}
+          </div>
+          {placeSub && (
+            <div style={{ fontSize: "0.74rem", color: "rgba(255,255,255,0.55)", marginTop: "1px" }}>
+              {placeSub}
+            </div>
+          )}
+        </div>
+      </>
+    ) : initialType === "PHYSICAL" ? (
       <>
         <MapPin size={18} style={{ color: t.accent, flexShrink: 0, marginTop: "2px" }} />
         <div>

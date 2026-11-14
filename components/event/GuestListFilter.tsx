@@ -38,6 +38,7 @@ type RSVP = {
   createdAt: string;
   answers: RSVPAnswer[];
   plusOneGuests: string[];
+  feeSummary?: string | null;
   editToken: string;
   user?: { avatarUrl: string | null } | null;
   checkIn: { checkedInAt: string; checkedInBy: string | null } | null;
@@ -834,6 +835,9 @@ export function GuestListFilter({
                   <span style={{ fontWeight: 700, fontSize: "15px" }}>{r.guestName}</span>
                   {r.plusOneCount > 0 && (
                     <span style={{ fontSize: "12px", color: t.textMuted }}>+{r.plusOneCount}</span>
+                  )}
+                  {r.feeSummary && (
+                    <span style={{ fontSize: "12px", color: t.textSecondary }}>{r.feeSummary}</span>
                   )}
                   <span
                     style={{

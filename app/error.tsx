@@ -11,79 +11,18 @@ export default function RootError({
 }) {
   const t = useTranslations("Ui.Errors.Common");
   return (
-    <div
-      style={{
-        minHeight: "100vh",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        padding: "32px",
-      }}
-    >
-      <div
-        style={{
-          textAlign: "center",
-          background: "rgba(255,255,255,0.04)",
-          border: "1px solid rgba(255,255,255,0.08)",
-          borderRadius: "24px",
-          padding: "40px 32px",
-          maxWidth: "400px",
-          width: "100%",
-        }}
-      >
-        <div style={{ fontSize: "48px", marginBottom: "16px" }}>⚠️</div>
-        <h2
-          style={{
-            color: "#ffffff",
-            fontSize: "20px",
-            fontWeight: 800,
-            marginBottom: "8px",
-            margin: "0 0 8px",
-          }}
-        >
-          {t("title")}
-        </h2>
-        <p
-          style={{
-            color: "rgba(255,255,255,0.5)",
-            fontSize: "14px",
-            lineHeight: 1.6,
-            marginBottom: "24px",
-          }}
-        >
-          {t("description")}
-        </p>
-        <div style={{ display: "flex", gap: "12px", justifyContent: "center" }}>
-          <button
-            onClick={() => reset()}
-            style={{
-              background: "#a855f7",
-              color: "#ffffff",
-              border: "none",
-              borderRadius: "14px",
-              padding: "11px 22px",
-              fontSize: "14px",
-              fontWeight: 700,
-              cursor: "pointer",
-              fontFamily: "inherit",
-            }}
-          >
+    <div className="flex min-h-[70vh] items-center justify-center px-6 py-16">
+      <div className="card-sheet w-full max-w-md px-8 py-10 text-center">
+        <div className="mb-4 text-5xl" aria-hidden="true">
+          ⚠️
+        </div>
+        <h2 className="font-display text-xl font-bold text-ink">{t("title")}</h2>
+        <p className="mt-2 text-sm leading-relaxed text-muted">{t("description")}</p>
+        <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+          <button type="button" onClick={() => reset()} className="btn-invita btn-signal">
             {t("retry")}
           </button>
-          <Link
-            href="/"
-            style={{
-              background: "transparent",
-              color: "rgba(255,255,255,0.5)",
-              border: "1px solid rgba(255,255,255,0.12)",
-              borderRadius: "14px",
-              padding: "11px 22px",
-              fontSize: "14px",
-              fontWeight: 600,
-              textDecoration: "none",
-              display: "inline-block",
-            }}
-          >
+          <Link href="/" className="btn-invita">
             {t("home")}
           </Link>
         </div>

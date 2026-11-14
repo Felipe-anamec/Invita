@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Segundo Encuentro Comunidad San Pablo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #F7F4F0;
+      --surface: #FFFFFF;
+      --text: #1C1A18;
+      --text-soft: #6B6560;
+      --accent: #C45C3E;
+      --accent-hover: #A84A30;
+      --olive: #4A5C4A;
+      --border: rgba(28, 26, 24, 0.08);
+      --radius: 20px;
+      --radius-sm: 14px;
+      --shadow: 0 8px 32px rgba(28, 26, 24, 0.08);
+      --shadow-lg: 0 20px 50px rgba(28, 26, 24, 0.12);
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ─── Header ─────────────────────────────────────────────── */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 32px;
+      background: rgba(247, 244, 240, 0.85);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 600;
+      font-size: 1.15rem;
+      letter-spacing: -0.02em;
+    }
+
+    .logo-dot {
+      width: 10px; height: 10px;
+      background: var(--accent);
+      border-radius: 50%;
+    }
+
+    .avatar {
+      width: 36px; height: 36px;
+      border-radius: 50%;
+      background: #2D2A28;
+      color: white;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 600; font-size: 0.85rem;
+    }
+
+    /* ─── Hero ───────────────────────────────────────────────── */
+    .hero {
+      position: relative;
+      height: 54vh;
+      min-height: 400px;
+      max-height: 580px;
+      margin: 16px 24px 0;
+      border-radius: 28px;
+      overflow: hidden;
+      box-shadow: var(--shadow-lg);
+    }
+
+    .hero-img {
+      width: 100%; height: 100%;
+      object-fit: cover;
+      object-position: center 40%;
+      display: block;
+    }
+
+    /* Overlay más cargado en la parte inferior */
+    .hero-overlay {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        to top,
+        rgba(10, 8, 6, 0.88) 0%,
+        rgba(10, 8, 6, 0.42) 42%,
+        rgba(10, 8, 6, 0.10) 100%
+      );
+    }
+
+    .hero-content {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 32px 40px 0;
+      color: white;
+    }
+
+    /* chip organizador */
+    .org-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(255,255,255,0.14);
+      backdrop-filter: blur(8px);
+      padding: 6px 14px 6px 6px;
+      border-radius: 100px;
+      font-size: 0.88rem;
+      font-weight: 500;
+    }
+
+    .org-avatar {
+      width: 26px; height: 26px;
+      border-radius: 50%;
+      background: #5B4CF5;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.72rem; font-weight: 600;
+    }
+
+    .hero-title {
+      font-family: 'Playfair Display', Georgia, serif;
+      font-size: clamp(1.65rem, 3.2vw, 2.7rem);
+      font-weight: 700;
+      line-height: 1.18;
+      letter-spacing: -0.02em;
+      max-width: 600px;
+      text-shadow: 0 2px 20px rgba(0,0,0,0.30);
+      padding-bottom: 24px;
+    }
+
+    /* ─── Panel glass inferior — grilla unificada ───────────── */
+    /*
+      Una sola fila: todos los ítems con el mismo peso visual.
+      Fecha y Lugar comparten la misma jerarquía que los demás detalles.
+      El botón queda al final como acción principal.
+    */
+    .hero-panel {
+      display: flex;
+      align-items: stretch;
+      background: rgba(255,255,255,0.11);
+      backdrop-filter: blur(28px) saturate(1.5);
+      -webkit-backdrop-filter: blur(28px) saturate(1.5);
+      border-top: 1px solid rgba(255,255,255,0.20);
+      padding: 0 40px 0 40px;
+    }
+
+    /* Cada celda de la grilla */
+    .panel-cell {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      flex: 1;
+      min-width: 0;
+      padding: 18px 20px 18px 0;
+      border-right: 1px solid rgba(255,255,255,0.14);
+      margin-right: 20px;
+    }
+
+    .panel-cell:last-child {
+      border-right: none;
+      margin-right: 0;
+      flex: 0 0 auto;
+      padding-right: 0;
+    }
+
+    .cell-icon {
+      width: 34px; height: 34px;
+      border-radius: 9px;
+      background: rgba(255,255,255,0.14);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1rem;
+      flex-shrink: 0;
+    }
+
+    .cell-label {
+      font-size: 0.67rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: rgba(255,255,255,0.42);
+      margin-bottom: 2px;
+    }
+
+    .cell-value {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #fff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .cell-sub {
+      font-size: 0.74rem;
+      color: rgba(255,255,255,0.50);
+      margin-top: 1px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .cell-sub.yes { color: #7EC8A0; }
+    .cell-sub.no  { color: #E8927A; }
+
+    .btn-primary {
+      background: var(--accent);
+      color: white;
+      border: none;
+      padding: 12px 22px;
+      border-radius: 13px;
+      font-weight: 600;
+      font-size: 0.88rem;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.15s;
+      white-space: nowrap;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+      transform: translateY(-1px);
+    }
+
+    /* ─── Contenido debajo del hero ──────────────────────────── */
+    .content {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 48px 32px 80px;
+    }
+
+    .section-label {
+      font-size: 0.78rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--text-soft);
+      margin-bottom: 16px;
+    }
+
+    /* About */
+    .about {
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 36px 40px;
+      border: 1px solid var(--border);
+    }
+
+    .about h2 {
+      font-family: 'Playfair Display', Georgia, serif;
+      font-size: 1.5rem;
+      margin-bottom: 10px;
+      letter-spacing: -0.01em;
+    }
+
+    .about p {
+      color: var(--text-soft);
+      max-width: 640px;
+      font-size: 1rem;
+    }
+
+    /* ─── Responsive ─────────────────────────────────────────── */
+    @media (max-width: 1024px) {
+      .hero-panel {
+        flex-wrap: wrap;
+        padding: 0 28px;
+      }
+      .panel-cell {
+        flex: 1 1 calc(33% - 20px);
+        min-width: 140px;
+      }
+    }
+
+    @media (max-width: 768px) {
+      header { padding: 14px 20px; }
+
+      .hero {
+        margin: 12px 12px 0;
+        height: 70vh;
+        min-height: 480px;
+        border-radius: 22px;
+      }
+
+      .hero-content { padding: 24px 20px 0; }
+      .hero-title { font-size: 1.6rem; }
+
+      .hero-panel {
+        flex-direction: column;
+        padding: 0 20px;
+      }
+
+      .panel-cell {
+        border-right: none;
+        border-bottom: 1px solid rgba(255,255,255,0.12);
+        margin-right: 0;
+        padding: 14px 0;
+        flex: none;
+        width: 100%;
+      }
+
+      .panel-cell:last-child { border-bottom: none; }
+
+      .btn-primary { width: 100%; text-align: center; }
+
+      .content { padding: 32px 18px 56px; }
+      .about { padding: 26px 22px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <header>
+    <div class="logo">
+      <div class="logo-dot"></div>
+      invita
+    </div>
+    <div class="avatar">FE</div>
+  </header>
+
+  <!-- Hero -->
+  <section class="hero">
+    <img
+      class="hero-img"
+      src="https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1600&q=80"
+      alt="Quincho moderno"
+    >
+    <div class="hero-overlay"></div>
+
+    <div class="hero-content">
+      <!-- chip organizador -->
+      <div>
+        <div class="org-chip">
+          <div class="org-avatar">F</div>
+          Organizado por Felipe Lagos
+        </div>
+      </div>
+
+      <!-- título -->
+      <h1 class="hero-title">Segundo Encuentro<br>Comunidad San Pablo 2025 – Nov 2026</h1>
+
+      <!-- Panel glass — grilla unificada, todos los ítems al mismo nivel -->
+      <div class="hero-panel">
+
+        <!-- Fecha -->
+        <div class="panel-cell">
+          <div class="cell-icon">📅</div>
+          <div>
+            <div class="cell-label">Fecha</div>
+            <div class="cell-value">dom 29 nov 2026</div>
+            <div class="cell-sub">11:00 hrs</div>
+          </div>
+        </div>
+
+        <!-- Lugar -->
+        <div class="panel-cell">
+          <div class="cell-icon">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.8)" stroke-width="2.2">
+              <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
+              <circle cx="12" cy="10" r="3"/>
+            </svg>
+          </div>
+          <div>
+            <div class="cell-label">Lugar</div>
+            <div class="cell-value">Quincho Grande P25</div>
+            <div class="cell-sub">San Pablo 4025</div>
+          </div>
+        </div>
+
+        <!-- Lista de regalos -->
+        <div class="panel-cell">
+          <div class="cell-icon">🎁</div>
+          <div>
+            <div class="cell-label">Lista de regalos</div>
+            <div class="cell-value">este otro más</div>
+          </div>
+        </div>
+
+        <!-- Aparcamiento -->
+        <div class="panel-cell">
+          <div class="cell-icon">🅿️</div>
+          <div>
+            <div class="cell-label">Aparcamiento</div>
+            <div class="cell-value">sí hay</div>
+          </div>
+        </div>
+
+        <!-- Alojamiento -->
+        <div class="panel-cell">
+          <div class="cell-icon">🛏️</div>
+          <div>
+            <div class="cell-label">Alojamiento</div>
+            <div class="cell-sub no">eso no hay</div>
+          </div>
+        </div>
+
+        <!-- Comida y bebida -->
+        <div class="panel-cell">
+          <div class="cell-icon">🍷</div>
+          <div>
+            <div class="cell-label">Comida y bebida</div>
+            <div class="cell-value">carnesita</div>
+          </div>
+        </div>
+
+        <!-- Botón confirmar -->
+        <div class="panel-cell">
+          <button class="btn-primary">Confirmar asistencia</button>
+        </div>
+
+      </div><!-- /hero-panel -->
+    </div><!-- /hero-content -->
+  </section>
+
+  <!-- Contenido -->
+  <main class="content">
+    <div class="section-label">Sobre el encuentro</div>
+    <div class="about">
+      <h2>Un momento para la comunidad</h2>
+      <p>
+        Nos reunimos otra vez para compartir, comer rico y seguir construyendo comunidad.
+        Trae ganas, buena onda y lo que quieras aportar a la mesa.
+      </p>
+    </div>
+  </main>
+
+</body>
+</html>

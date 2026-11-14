@@ -245,7 +245,7 @@ export function EventPhotosBlock({
             <div
               key={photo.id}
               onClick={() => setSelectedPhoto(photo)}
-              className="group relative aspect-square bg-[var(--ground)] rounded-xl border border-black/10 overflow-hidden cursor-pointer shadow-2xs hover:shadow-md hover:-translate-y-0.5 transition-all"
+              className="group relative aspect-square bg-[var(--ground)] rounded-xl border border-white/10 overflow-hidden cursor-pointer shadow-2xs hover:shadow-md hover:-translate-y-0.5 transition-all"
             >
               <NextImage
                 src={photo.url}
@@ -343,7 +343,7 @@ export function EventPhotosBlock({
       {/* Upload Preview & Caption Modal */}
       {showUploadModal && previewUrl && (
         <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="relative max-w-lg w-full bg-[var(--paper)] rounded-2xl border border-black/10 shadow-xl p-6">
+          <div className="relative max-w-lg w-full bg-[var(--paper)] rounded-2xl border border-white/10 shadow-xl p-6">
             <div className="flex items-center justify-between pb-4 border-b border-[var(--line)] mb-4">
               <h3 className="font-display font-bold text-lg text-[var(--ink)]">
                 Publicar Fotografía
@@ -361,7 +361,7 @@ export function EventPhotosBlock({
               </button>
             </div>
 
-            <div className="relative aspect-video w-full bg-[var(--ground)] rounded-xl border border-black/10 mb-4 overflow-hidden">
+            <div className="relative aspect-video w-full bg-[var(--ground)] rounded-xl border border-white/10 mb-4 overflow-hidden">
               <NextImage src={previewUrl} alt="Vista previa" fill className="object-contain" />
             </div>
 
@@ -375,7 +375,7 @@ export function EventPhotosBlock({
                   value={caption}
                   onChange={(e) => setCaption(e.target.value)}
                   placeholder="Ej: La terraza lista para la tarde..."
-                  className="w-full px-3.5 py-2.5 text-sm bg-[var(--paper)] rounded-lg border border-black/15 focus:outline-none focus:border-[var(--signal)] font-sans"
+                  className="w-full px-3.5 py-2.5 text-sm bg-[var(--paper)] rounded-lg border border-white/15 focus:outline-none focus:border-[var(--signal)] font-sans"
                   maxLength={120}
                 />
               </div>

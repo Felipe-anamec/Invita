@@ -518,6 +518,7 @@
         "openMaps": "In Karten öffnen",
         "copied": "Kopiert!",
         "copyAddress": "Adresse kopieren",
+        "place": "Ort",
         "addLocation": "Ort hinzufügen",
         "saving": "Wird gespeichert…",
         "save": "Speichern",
@@ -577,7 +578,9 @@
         "description": "Beschreibung",
         "addDescription": "Beschreibung hinzufügen…",
         "coverAlt": "Titelbild für {title}",
-        "organizer": "Veranstaltet von {name}"
+        "organizer": "Veranstaltet von {name}",
+        "about": "Über das Treffen",
+        "confirm": "Teilnahme bestätigen"
       },
       "DateEdit": {
         "clickEditDateTime": "Klicken, um Datum/Uhrzeit zu bearbeiten",
@@ -587,6 +590,7 @@
         "saving": "Wird gespeichert…",
         "save": "Speichern",
         "cancel": "Abbrechen",
+        "when": "Datum",
         "addCalendar": "Zum Kalender hinzufügen",
         "googleCalendar": "Google Calendar",
         "icalOutlookIcs": "iCal / Outlook (.ics)"
@@ -1055,6 +1059,11 @@
         "emailOptionalUpdates": "E-Mail (optional — für Neuigkeiten)",
         "phoneOptionalSmsUpdates": "Telefon (optional — für SMS-Neuigkeiten)",
         "attendeeCount": "Teilnehmerzahl",
+        "partySize": "{count, plural, one {# Person} other {# Personen}}",
+        "eachPersonFee": "Preis pro Person",
+        "yourFee": "Du",
+        "chooseFee": "Tarif wählen",
+        "accountTotal": "Summe dieses Kontos: {total}",
         "justMe": "(Nur ich)",
         "plusOneNames": "Namen der Begleitpersonen",
         "required": "(Erforderlich)",
@@ -1809,7 +1818,7 @@
       "approved": "Genehmigt",
       "declined": "Abgelehnt"
     },
-    "sentWith": "Gesendet mit RSVP to Me",
+    "sentWith": "Enviado con Invita. Una aplicación de Anamec",
     "hostedBy": "Veranstaltet von",
     "virtualEvent": "Virtuelle Veranstaltung",
     "joinLink": "Teilnahmelink",

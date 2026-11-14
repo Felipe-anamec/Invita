@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { useState, useTransition, useEffect, useMemo } from "react";
 import { ArrowLeft, Check } from "lucide-react";
 import { type BaseTheme, resolveTheme, getSortedPresets, getDefaultCardOpacity } from "@/lib/theme";
+import { stardustTheme } from "@/components/event/event-page/stardustTheme";
 import {
   DEFAULT_EFFECT_DENSITY,
   DEFAULT_EFFECT_SPEED,
@@ -811,7 +812,9 @@ export function SettingsPage({
   };
 
   // Resolve theme using state
-  const t = resolveTheme(base, gradientFrom, gradientTo, accent, cardOpacity, fontId);
+  const t = stardustTheme(
+    resolveTheme(base, gradientFrom, gradientTo, accent, cardOpacity, fontId)
+  );
 
   const activeEffect = useMemo(
     () =>

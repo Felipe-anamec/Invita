@@ -5,13 +5,10 @@ export default async function PreviewIndex() {
   const tr = await getRequestTranslator();
 
   return (
-    <div
-      className="min-h-screen flex items-center justify-center"
-      style={{ background: "#fafafa" }}
-    >
+    <div className="min-h-screen flex items-center justify-center">
       <div className="text-center">
         <h1 className="text-2xl font-bold mb-2">{tr("Ui.Preview.stylePreviews")}</h1>
-        <p className="text-sm mb-8" style={{ color: "#71717a" }}>
+        <p className="text-sm mb-8" style={{ color: "rgba(240,237,232,0.55)" }}>
           {tr("Ui.Preview.pickTheVibeForRsvpToMe")}
         </p>
         <div className="flex gap-4 justify-center flex-wrap">
@@ -35,11 +32,10 @@ export default async function PreviewIndex() {
             <Link
               key={s.href}
               href={s.href}
-              className="block w-52 p-5 rounded-2xl border text-left hover:shadow-md transition-shadow"
-              style={{ background: "#fff", border: "1px solid #e4e4e7" }}
+              className="card-sheet block w-52 p-5 text-left transition-shadow"
             >
               <div className="text-lg mb-1">{s.label}</div>
-              <div className="text-sm" style={{ color: "#71717a" }}>
+              <div className="text-sm" style={{ color: "rgba(240,237,232,0.55)" }}>
                 {s.desc}
               </div>
             </Link>

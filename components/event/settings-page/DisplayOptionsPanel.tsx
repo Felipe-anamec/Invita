@@ -21,8 +21,8 @@ export function DisplayOptionsPanel({
   onGuestRsvpDisplayChange,
   visibility,
   setVisibility,
-  guestsCanInvite,
-  setGuestsCanInvite,
+  guestsCanInvite: _guestsCanInvite,
+  setGuestsCanInvite: _setGuestsCanInvite,
   password,
   setPassword,
   passwordDirty,
@@ -96,17 +96,6 @@ export function DisplayOptionsPanel({
           ))}
         </div>
       </div>
-      {visibility === "PRIVATE" && (
-        <Toggle
-          label={translate("allowGuestsInviteFriends")}
-          value={guestsCanInvite}
-          onChange={(val) => {
-            setGuestsCanInvite(val);
-            triggerSaveSettings({ guestsCanInvite: val });
-          }}
-          t={t}
-        />
-      )}
       {visibility === "PRIVATE" && (
         <div style={{ marginBottom: "24px" }}>
           <div

@@ -14,7 +14,8 @@ export const appCardStyle: React.CSSProperties = {
   background: APP_SHELL.cardBg,
   border: `1px solid ${APP_SHELL.cardBorder}`,
   borderRadius: APP_SHELL.cardRadius,
-  boxShadow: "3px 3px 0 #11110f",
+  boxShadow: "0 12px 48px rgba(0,0,0,0.45)",
+  backdropFilter: "blur(16px)",
 };
 
 export const appInputStyle: React.CSSProperties = {
@@ -28,7 +29,7 @@ export const appInputStyle: React.CSSProperties = {
   outline: "none",
   boxSizing: "border-box",
   fontFamily: "inherit",
-  colorScheme: "light",
+  colorScheme: "dark",
 };
 
 export const appLabelStyle: React.CSSProperties = {
@@ -84,7 +85,7 @@ export function AppButton({
       style={{
         padding: "12px 20px",
         background: APP_SHELL.accent,
-        color: APP_SHELL.textPrimary,
+        color: "#ffffff",
         border: "none",
         borderRadius: APP_SHELL.btnRadius,
         fontFamily: "inherit",
@@ -112,7 +113,7 @@ export function InlineAlert({
   const colors = {
     error: { color: "#fca5a5", border: "rgba(239,68,68,0.3)", bg: "rgba(239,68,68,0.15)" },
     success: { color: "#4ade80", border: "rgba(34,197,94,0.3)", bg: "rgba(34,197,94,0.12)" },
-    info: { color: "#c084fc", border: "rgba(168,85,247,0.3)", bg: "rgba(168,85,247,0.1)" },
+    info: { color: "#F3C4B6", border: "rgba(196,92,62,0.45)", bg: "rgba(196,92,62,0.16)" },
   }[tone];
 
   return (

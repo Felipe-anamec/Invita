@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 
 import { Plus, X, ExternalLink, Pencil, ChevronUp, ChevronDown } from "lucide-react";
 import { IconPicker } from "./IconPicker";
-import { getIconItem, getPlaceholder, ICON_SET, PRESET_CHIPS } from "./helpers";
+import { getIconItem, getPlaceholder, ICON_SET, PRESET_CHIPS, resolveIconKey } from "./helpers";
 import type { EventData } from "./types";
 import type { ResolvedTheme } from "@/lib/theme";
 import type { EventPageStyles } from "./styles";
@@ -63,37 +63,57 @@ export function InfoSectionsBlock({
 }) {
   const shared = useTranslations("Ui.Event.shared");
   const translate = useTranslations("Ui.Event.InfoSectionsBlock");
+  const knownIcons = new Set([
+    "shirt",
+    "utensils",
+    "parking",
+    "link",
+    "info",
+    "music",
+    "gift",
+    "bed",
+    "mappin",
+    "calendar",
+    "sparkles",
+    "filetext",
+    "camera",
+    "phone",
+  ]);
+  const visibleSections = event.infoSections.filter(
+    (section) => section.content.trim() || Boolean(section.url?.trim())
+  );
 
   return (
     <>
-      {/* ── Info sections ── */}
-      {event.infoSections.length > 0 && (
-        <EventCard theme={t} flush>
-          {event.infoSections.map((sec, i) => {
+      {visibleSections.length > 0 && (
+        <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", marginTop: "16px" }}>
+          {visibleSections.map((sec, i) => {
             const item = getIconItem(sec.type);
             const Icon = item.icon;
             const isEditing = editingSection === sec.id;
-            let displayContent = sec.content;
-            let targetUrl = sec.url;
-
-            if (sec.type === "venmo") {
-              if (!displayContent.startsWith("Venmo:")) {
-                displayContent = `Venmo: ${displayContent}`;
-              }
-              if (!targetUrl) {
-                const rawUsername = sec.content.replace(/^Venmo:\s*/i, "").trim();
-                if (rawUsername && !rawUsername.includes("://") && !rawUsername.includes(".")) {
-                  const cleanUsername = rawUsername.replace(/^@/, "");
-                  targetUrl = `https://venmo.com/${cleanUsername}`;
-                }
-              }
-            } else if (sec.type === "zelle") {
-              if (!displayContent.startsWith("Zelle:")) {
-                displayContent = `Zelle: ${displayContent}`;
-              }
-            }
+            const displayContent = sec.content.trim();
+            const targetUrl = sec.url;
+            const iconKey = resolveIconKey(sec.type);
+            const tagLabel = knownIcons.has(iconKey) ? shared("icons." + iconKey) : item.label;
             return (
-              <div key={sec.id} style={{ borderTop: i > 0 ? `1px solid ${t.cardBorder}` : "none" }}>
+              <div
+                key={sec.id}
+                style={
+                  isEditing
+                    ? { flexBasis: "100%" }
+                    : {
+                        display: "flex",
+                        gap: "6px",
+                        alignItems: "center",
+                        maxWidth: "100%",
+                        padding: "6px 10px",
+                        borderRadius: "999px",
+                        border: `1px solid ${t.cardBorder}`,
+                        color: t.textSecondary,
+                        fontSize: "13px",
+                      }
+                }
+              >
                 {isEditing ? (
                   <div
                     style={{
@@ -118,15 +138,6 @@ export function InfoSectionsBlock({
                       onChange={(e) => setEditDraft((d) => ({ ...d, content: e.target.value }))}
                       autoFocus
                     />
-                    {(editDraft.iconKey === "zelle" || editDraft.iconKey === "venmo") && (
-                      <input
-                        style={S.inp}
-                        type="text"
-                        placeholder={translate("suggestedDonationAmountOptionalEG")}
-                        value={editDraft.title}
-                        onChange={(e) => setEditDraft((d) => ({ ...d, title: e.target.value }))}
-                      />
-                    )}
                     <input
                       style={S.inp}
                       type="url"
@@ -147,15 +158,9 @@ export function InfoSectionsBlock({
                     </div>
                   </div>
                 ) : (
-                  <div
-                    style={{
-                      display: "flex",
-                      gap: "10px",
-                      alignItems: "center",
-                      padding: "11px 16px",
-                    }}
-                  >
-                    <Icon size={15} style={{ color: t.accent, flexShrink: 0 }} />
+                  <div style={{ display: "flex", gap: "6px", alignItems: "center" }}>
+                    <Icon size={13} style={{ color: t.accent, flexShrink: 0 }} />
+                    <strong style={{ color: t.textPrimary, fontWeight: 700 }}>{tagLabel}</strong>
                     <div style={{ flex: 1, fontSize: "13px" }}>
                       {targetUrl ? (
                         <a
@@ -172,11 +177,6 @@ export function InfoSectionsBlock({
                         </a>
                       ) : (
                         <span style={{ color: t.textSecondary }}>{displayContent}</span>
-                      )}
-                      {sec.title && (sec.type === "zelle" || sec.type === "venmo") && (
-                        <span style={{ marginLeft: "6px", color: t.textMuted, fontSize: "12px" }}>
-                          {translate("donation", { amount: sec.title })}
-                        </span>
                       )}
                     </div>
                     {isHost && (
@@ -246,7 +246,7 @@ export function InfoSectionsBlock({
               </div>
             );
           })}
-        </EventCard>
+        </div>
       )}
 
       {/* ── Undo delete toast ── */}
@@ -311,15 +311,6 @@ export function InfoSectionsBlock({
               onChange={(e) => setSectionDraft((d) => ({ ...d, content: e.target.value }))}
               autoFocus
             />
-            {(sectionDraft.iconKey === "zelle" || sectionDraft.iconKey === "venmo") && (
-              <input
-                style={{ ...S.inp, marginBottom: "10px" }}
-                type="text"
-                placeholder={translate("suggestedDonationAmountOptionalEG")}
-                value={sectionDraft.title}
-                onChange={(e) => setSectionDraft((d) => ({ ...d, title: e.target.value }))}
-              />
-            )}
             <input
               style={{ ...S.inp, marginBottom: "10px" }}
               type="url"

@@ -17,7 +17,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <div
         style={{
           minHeight: "100vh",
-          background: APP_SHELL.pageBg,
+          background: "transparent",
           color: APP_SHELL.textPrimary,
           fontFamily: "inherit",
         }}

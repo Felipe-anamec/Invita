@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Invita — Login Crystal Glass</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;1,600&display=swap" rel="stylesheet">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      background: #090807;
+      color: #F0EDE8;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    #particle-canvas {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    /* ─── Navbar sutil superior ──────────────────────────────── */
+    .top-brand {
+      position: absolute;
+      top: 32px;
+      left: 36px;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      text-decoration: none;
+      color: #fff;
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #C45C3E;
+      box-shadow: 0 0 14px rgba(196, 92, 62, 0.7);
+    }
+
+    /* ─── Contenedor Crystal Glass ────────────────────────────── */
+    .crystal-card {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      max-width: 480px;
+      border-radius: 28px;
+      padding: 44px 40px;
+      background: rgba(22, 20, 18, 0.55);
+      backdrop-filter: blur(36px) saturate(1.7);
+      -webkit-backdrop-filter: blur(36px) saturate(1.7);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow:
+        inset 0 1px 1px 0 rgba(255, 255, 255, 0.22),
+        0 28px 70px -15px rgba(0, 0, 0, 0.75),
+        0 0 0 1px rgba(255, 255, 255, 0.04);
+      transition: transform 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    /* Destello superior de luz en el cristal */
+    .crystal-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 15%;
+      right: 15%;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.45), transparent);
+    }
+
+    /* ─── Header de la tarjeta ────────────────────────────────── */
+    .badge-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 100px;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: rgba(240, 237, 232, 0.75);
+      letter-spacing: 0.02em;
+      margin-bottom: 22px;
+    }
+
+    .badge-pill span.icon {
+      font-size: 0.85rem;
+    }
+
+    .card-title {
+      font-size: 2.1rem;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      line-height: 1.15;
+      color: #FFFFFF;
+      margin-bottom: 10px;
+    }
+
+    .card-title .serif-accent {
+      font-family: 'Playfair Display', Georgia, serif;
+      font-style: italic;
+      font-weight: 600;
+      color: #EAD9CD;
+    }
+
+    .card-description {
+      font-size: 0.95rem;
+      color: rgba(240, 237, 232, 0.58);
+      line-height: 1.55;
+      margin-bottom: 30px;
+      font-weight: 400;
+    }
+
+    /* ─── Formulario ─────────────────────────────────────────── */
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      margin-bottom: 24px;
+    }
+
+    .form-label {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: rgba(240, 237, 232, 0.82);
+      letter-spacing: -0.01em;
+    }
+
+    .input-wrapper {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .input-field {
+      width: 100%;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 15px;
+      padding: 15px 44px 15px 18px;
+      font-family: inherit;
+      font-size: 0.95rem;
+      color: #FFFFFF;
+      outline: none;
+      transition: all 0.2s ease;
+    }
+
+    .input-field::placeholder {
+      color: rgba(240, 237, 232, 0.32);
+    }
+
+    .input-field:focus {
+      background: rgba(255, 255, 255, 0.09);
+      border-color: rgba(196, 92, 62, 0.7);
+      box-shadow: 0 0 0 4px rgba(196, 92, 62, 0.18), inset 0 1px 1px rgba(0,0,0,0.1);
+    }
+
+    .input-icon {
+      position: absolute;
+      right: 16px;
+      color: rgba(240, 237, 232, 0.4);
+      pointer-events: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* ─── Botón Principal ────────────────────────────────────── */
+    .btn-submit {
+      width: 100%;
+      border: none;
+      border-radius: 15px;
+      padding: 16px 24px;
+      background: linear-gradient(135deg, #CF6445 0%, #B24E33 100%);
+      color: #FFFFFF;
+      font-family: inherit;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      box-shadow: 0 6px 24px rgba(196, 92, 62, 0.38), inset 0 1px 1px rgba(255, 255, 255, 0.25);
+      transition: transform 0.18s ease, box-shadow 0.18s ease, filter 0.18s ease;
+    }
+
+    .btn-submit:hover {
+      transform: translateY(-1.5px);
+      box-shadow: 0 10px 30px rgba(196, 92, 62, 0.5), inset 0 1px 1px rgba(255, 255, 255, 0.35);
+      filter: brightness(1.05);
+    }
+
+    .btn-submit:active {
+      transform: translateY(0);
+      box-shadow: 0 4px 14px rgba(196, 92, 62, 0.3);
+    }
+
+    .btn-arrow {
+      transition: transform 0.2s ease;
+    }
+
+    .btn-submit:hover .btn-arrow {
+      transform: translateX(3px);
+    }
+
+    /* ─── Footer de la tarjeta ────────────────────────────────── */
+    .card-footer {
+      margin-top: 28px;
+      padding-top: 22px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      text-align: center;
+      font-size: 0.88rem;
+      color: rgba(240, 237, 232, 0.52);
+    }
+
+    .card-footer a {
+      color: #FFFFFF;
+      font-weight: 600;
+      text-decoration: none;
+      margin-left: 5px;
+      transition: color 0.18s ease;
+      position: relative;
+    }
+
+    .card-footer a::after {
+      content: '';
+      position: absolute;
+      bottom: -2px;
+      left: 0;
+      right: 0;
+      height: 1px;
+      background: rgba(255, 255, 255, 0.4);
+      transition: background 0.18s ease;
+    }
+
+    .card-footer a:hover {
+      color: #F3C4B6;
+    }
+
+    .card-footer a:hover::after {
+      background: #F3C4B6;
+    }
+
+    /* ─── Mobile ─────────────────────────────────────────────── */
+    @media (max-width: 520px) {
+      body { padding: 18px; }
+      .top-brand { top: 20px; left: 20px; }
+      .crystal-card { padding: 34px 26px; border-radius: 24px; }
+      .card-title { font-size: 1.8rem; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Fondo Stardust vivo -->
+<canvas id="particle-canvas"></canvas>
+
+<!-- Marca superior -->
+<a href="#" class="top-brand">
+  <div class="brand-dot"></div>
+  <span>invita</span>
+</a>
+
+<!-- Tarjeta de Login Crystal Glass -->
+<div class="crystal-card">
+  <!-- Pill amigable sin código frío -->
+  <div class="badge-pill">
+    <span class="icon">✨</span>
+    <span>Acceso directo sin contraseñas</span>
+  </div>
+
+  <h1 class="card-title">
+    Te damos la <span class="serif-accent">bienvenida</span>
+  </h1>
+  <p class="card-description">
+    Ingresa tu correo y te enviaremos un enlace mágico para entrar directo a tus encuentros.
+  </p>
+
+  <form onsubmit="event.preventDefault(); alert('¡Enlace mágico enviado a tu correo!');">
+    <div class="form-group">
+      <label class="form-label" for="email">Tu correo electrónico</label>
+      <div class="input-wrapper">
+        <input
+          type="email"
+          id="email"
+          class="input-field"
+          placeholder="nombre@comunidad.cl"
+          required
+          autocomplete="email"
+        />
+        <div class="input-icon">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect width="20" height="16" x="2" y="4" rx="2"/>
+            <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>
+          </svg>
+        </div>
+      </div>
+    </div>
+
+    <button type="submit" class="btn-submit">
+      <span>Continuar con Enlace Mágico</span>
+      <svg class="btn-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M5 12h14"/>
+        <path d="m12 5 7 7-7 7"/>
+      </svg>
+    </button>
+  </form>
+
+  <div class="card-footer">
+    <span>¿Aún no tienes cuenta?</span>
+    <a href="#">Crear cuenta aquí</a>
+  </div>
+</div>
+
+<script>
+// Sistema de polvo estelar refinado
+const main = document.getElementById('particle-canvas');
+const mainCtx = main.getContext('2d');
+
+let W = window.innerWidth;
+let H = window.innerHeight;
+
+const dustCanvas = document.createElement('canvas');
+const colorCanvas = document.createElement('canvas');
+const dustCtx = dustCanvas.getContext('2d');
+const colorCtx = colorCanvas.getContext('2d');
+
+function resize() {
+  W = window.innerWidth;
+  H = window.innerHeight;
+  main.width = dustCanvas.width = colorCanvas.width = W;
+  main.height = dustCanvas.height = colorCanvas.height = H;
+}
+resize();
+window.addEventListener('resize', resize);
+
+const mouse = { x: -9999, y: -9999 };
+window.addEventListener('mousemove', e => { mouse.x = e.clientX; mouse.y = e.clientY; });
+window.addEventListener('mouseleave', () => { mouse.x = -9999; mouse.y = -9999; });
+
+const COUNT = 5200;
+const px = new Float32Array(COUNT);
+const py = new Float32Array(COUNT);
+const pvx = new Float32Array(COUNT);
+const pvy = new Float32Array(COUNT);
+const pr = new Float32Array(COUNT);
+const pf1 = new Float32Array(COUNT);
+const pf2 = new Float32Array(COUNT);
+const pp1 = new Float32Array(COUNT);
+const pp2 = new Float32Array(COUNT);
+const pam = new Float32Array(COUNT);
+const TAU = Math.PI * 2;
+
+for (let i = 0; i < COUNT; i++) {
+  px[i] = Math.random() * W;
+  py[i] = Math.random() * H;
+  const a = Math.random() * TAU;
+  const s = Math.random() * 0.22 + 0.03;
+  pvx[i] = Math.cos(a) * s;
+  pvy[i] = Math.sin(a) * s;
+  pr[i] = Math.random() < 0.85 ? Math.random() * 0.30 + 0.25 : Math.random() * 0.35 + 0.55;
+  pf1[i] = Math.random() * 0.00032 + 0.00010;
+  pf2[i] = Math.random() * 0.00028 + 0.00009;
+  pp1[i] = Math.random() * TAU;
+  pp2[i] = Math.random() * TAU;
+  pam[i] = Math.random() * 0.0055 + 0.0018;
+}
+
+function updateParticles(t) {
+  const mr2 = 120 * 120;
+  const mx = mouse.x;
+  const my = mouse.y;
+
+  for (let i = 0; i < COUNT; i++) {
+    pvx[i] += Math.sin(t * pf1[i] + pp1[i]) * pam[i];
+    pvy[i] += Math.cos(t * pf2[i] + pp2[i]) * pam[i];
+
+    const dx = px[i] - mx;
+    const dy = py[i] - my;
+    const d2 = dx * dx + dy * dy;
+    if (d2 < mr2 && d2 > 0.5) {
+      const inv = 0.28 / Math.sqrt(d2);
+      pvx[i] += dx * inv * (1 - d2 / mr2);
+      pvy[i] += dy * inv * (1 - d2 / mr2);
+    }
+
+    const spd2 = pvx[i] * pvx[i] + pvy[i] * pvy[i];
+    if (spd2 > 1.44) {
+      const inv = 1.2 / Math.sqrt(spd2);
+      pvx[i] *= inv;
+      pvy[i] *= inv;
+    }
+
+    px[i] += pvx[i];
+    py[i] += pvy[i];
+    pvx[i] *= 0.980;
+    pvy[i] *= 0.980;
+
+    if (px[i] < 0) px[i] = W;
+    if (px[i] > W) px[i] = 0;
+    if (py[i] < 0) py[i] = H;
+    if (py[i] > H) py[i] = 0;
+  }
+}
+
+function drawDust() {
+  dustCtx.clearRect(0, 0, W, H);
+  dustCtx.fillStyle = '#ffffff';
+  dustCtx.beginPath();
+  for (let i = 0; i < COUNT; i++) {
+    const x = px[i];
+    const y = py[i];
+    const r = pr[i];
+    dustCtx.moveTo(x + r, y);
+    dustCtx.arc(x, y, r, 0, TAU);
+  }
+  dustCtx.fill();
+}
+
+const BLOBS = [
+  [0.22, 0.40, 650, 42, 0.0006, 95, 68, 1.00, 0.00008, 0.00007, 0.00, 1.20],
+  [0.80, 0.28, 600, 215, 0.0004, 30, 92, 1.00, 0.00006, 0.00008, 1.80, 0.50],
+  [0.35, 0.85, 680, 285, 0.0028, 88, 76, 0.95, 0.00007, 0.00009, 2.50, 2.80],
+  [0.72, 0.72, 620, 188, 0.0022, 90, 74, 0.95, 0.00009, 0.00006, 3.20, 1.60],
+  [0.50, 0.18, 560, 340, 0.0018, 85, 78, 0.90, 0.00007, 0.00008, 1.10, 2.20],
+];
+
+function buildColorField(t) {
+  colorCtx.clearRect(0, 0, W, H);
+  colorCtx.globalCompositeOperation = 'source-over';
+  colorCtx.fillStyle = 'rgba(215, 225, 240, 0.35)';
+  colorCtx.fillRect(0, 0, W, H);
+
+  colorCtx.globalCompositeOperation = 'lighter';
+  for (const b of BLOBS) {
+    const [bx, by, r, h0, dh, sat, lit, peak, sx, sy, phx, phy] = b;
+    const cx = (bx + Math.sin(t * sx + phx) * 0.18) * W;
+    const cy = (by + Math.cos(t * sy + phy) * 0.18) * H;
+    const hue = (h0 + t * dh) % 360;
+    const rad = r * (0.90 + Math.sin(t * sy * 1.5 + phx) * 0.15);
+
+    const g = colorCtx.createRadialGradient(cx, cy, 0, cx, cy, rad);
+    g.addColorStop(0, `hsla(${hue}, ${sat}%, ${lit}%, ${peak})`);
+    g.addColorStop(0.35, `hsla(${hue}, ${sat}%, ${lit - 5}%, ${peak * 0.75})`);
+    g.addColorStop(0.70, `hsla(${hue}, ${sat}%, ${lit - 15}%, ${peak * 0.35})`);
+    g.addColorStop(1, `hsla(${hue}, ${sat}%, 50%, 0)`);
+
+    colorCtx.fillStyle = g;
+    colorCtx.fillRect(0, 0, W, H);
+  }
+
+  if (mouse.x > 0) {
+    const hueCursor = (t * 0.05) % 360;
+    const cg = colorCtx.createRadialGradient(mouse.x, mouse.y, 0, mouse.x, mouse.y, 180);
+    cg.addColorStop(0, 'rgba(255, 255, 255, 1.0)');
+    cg.addColorStop(0.25, 'hsla(45, 100%, 75%, 0.9)');
+    cg.addColorStop(0.6, `hsla(${hueCursor}, 90%, 70%, 0.5)`);
+    cg.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    colorCtx.fillStyle = cg;
+    colorCtx.fillRect(0, 0, W, H);
+  }
+
+  colorCtx.globalCompositeOperation = 'destination-in';
+  colorCtx.drawImage(dustCanvas, 0, 0);
+  colorCtx.globalCompositeOperation = 'source-over';
+}
+
+function loop(t) {
+  requestAnimationFrame(loop);
+  updateParticles(t);
+  drawDust();
+  buildColorField(t);
+
+  mainCtx.fillStyle = '#090807';
+  mainCtx.fillRect(0, 0, W, H);
+  mainCtx.globalCompositeOperation = 'screen';
+  mainCtx.drawImage(colorCanvas, 0, 0);
+  mainCtx.drawImage(colorCanvas, 0, 0);
+  mainCtx.globalCompositeOperation = 'source-over';
+}
+
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

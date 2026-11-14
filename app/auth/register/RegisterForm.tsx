@@ -51,7 +51,6 @@ export default function RegisterForm({ openRegistration }: { openRegistration: b
     <AppShell center>
       <div style={{ width: "100%", maxWidth: "400px" }}>
         <div style={{ textAlign: "center", marginBottom: "40px" }}>
-          <div style={{ fontSize: "36px", marginBottom: "12px" }}>🎉</div>
           <h1
             style={{
               color: APP_SHELL.textPrimary,

@@ -13,7 +13,6 @@ import {
   Sparkles,
   Camera,
   Phone,
-  DollarSign,
 } from "lucide-react";
 
 // ── Helpers ────────────────────────────────────────────────────────────────────
@@ -99,8 +98,6 @@ export const ICON_SET: { key: string; icon: React.ElementType; label: string }[]
   { key: "filetext", icon: FileText, label: "Notes" },
   { key: "camera", icon: Camera, label: "Photos" },
   { key: "phone", icon: Phone, label: "Contact" },
-  { key: "zelle", icon: DollarSign, label: "Zelle" },
-  { key: "venmo", icon: DollarSign, label: "Venmo" },
 ];
 
 export const PRESET_CHIPS = [
@@ -111,8 +108,6 @@ export const PRESET_CHIPS = [
   { key: "parking", label: "Parking", icon: ParkingCircle },
   { key: "bed", label: "Accommodations", icon: Bed },
   { key: "info", label: "Additional Info", icon: Info },
-  { key: "zelle", label: "Zelle", icon: DollarSign },
-  { key: "venmo", label: "Venmo", icon: DollarSign },
 ];
 
 // Maps legacy enum type values to new icon keys
@@ -144,9 +139,7 @@ export function buildMapUrl(address: string) {
 export function getPlaceholder(key: string, translate?: (key: string) => string) {
   if (translate)
     return translate(
-      ["link", "gift", "shirt", "utensils", "parking", "bed", "info", "zelle", "venmo"].includes(
-        key
-      )
+      ["link", "gift", "shirt", "utensils", "parking", "bed", "info"].includes(key)
         ? key
         : "default"
     );
@@ -165,10 +158,6 @@ export function getPlaceholder(key: string, translate?: (key: string) => string)
       return "Accommodations (e.g. Hotel block, house details)...";
     case "info":
       return "Additional Info...";
-    case "zelle":
-      return "Zelle details (e.g. Phone, email, or name)...";
-    case "venmo":
-      return "Venmo username (e.g. @username)...";
     default:
       return "Details…";
   }
