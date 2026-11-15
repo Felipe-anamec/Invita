@@ -7,16 +7,18 @@
 //      identifier had no account, but `success` when it did. The differential
 //      let an attacker enumerate which emails/phones are registered. SEC-14a had
 //      unified the error CODE but still branched success vs. failure on account
-//      existence.
+//      existence. Invita later chose to say the account is missing, with a path
+//      to create one. Unknown identifiers now return `account_missing` and still
+//      send nothing. Known identifiers still return success.
 //
 //   2. [SEC-45] Denial of service: the per-IP limiter used getClientIp(), which collapses
 //      to loopback ("127.0.0.1") whenever no TRUSTED_IP_HEADER is configured (the
 //      default). That made `ip:127.0.0.1:magic-link` a single global bucket —
 //      20 sign-in attempts anywhere locked out EVERY user for 10 minutes.
 //
-// Fix: return the same success response for unknown identifiers (send nothing),
-// and only apply the per-IP limiter when a trusted proxy IP is configured,
-// relying on the per-identifier limiter otherwise.
+// Fix: only apply the per-IP limiter when a trusted proxy IP is configured,
+// relying on the per-identifier limiter otherwise. Unknown identifiers get
+// `account_missing` and no email.
 
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
@@ -60,27 +62,26 @@ afterEach(() => {
   delete process.env.TRUSTED_IP_HEADER;
 });
 
-describe("SEC-40: no account enumeration on sign-in", () => {
-  it("returns the same success response for an unknown identifier and sends nothing", async () => {
-    mocks.mockCreateMagicLink.mockResolvedValue(null); // no user
+describe("sign-in of an unknown account", () => {
+  it("returns account_missing and sends nothing", async () => {
+    mocks.mockCreateMagicLink.mockResolvedValue(null);
 
     const unknown = await sendMagicLinkAction("nobody@example.com");
 
-    expect(unknown).toEqual({ success: true });
+    expect(unknown).toEqual({ success: false, error: "account_missing" });
     expect(mocks.mockSendMagicLinkEmail).not.toHaveBeenCalled();
     expect(mocks.mockSendMagicLinkSms).not.toHaveBeenCalled();
   });
 
-  it("is indistinguishable from a real send to a registered identifier", async () => {
-    mocks.mockCreateMagicLink.mockResolvedValueOnce(null); // unknown
+  it("returns success only when the account exists", async () => {
+    mocks.mockCreateMagicLink.mockResolvedValueOnce(null);
     const unknown = await sendMagicLinkAction("nobody@example.com");
 
-    mocks.mockCreateMagicLink.mockResolvedValueOnce("http://localhost:3000/auth/verify?token=abc"); // known
+    mocks.mockCreateMagicLink.mockResolvedValueOnce("http://localhost:3000/auth/verify?token=abc");
     const known = await sendMagicLinkAction("host@example.com");
 
-    // The client cannot tell the two apart: identical response shape.
-    expect(unknown).toEqual(known);
-    expect(unknown).toEqual({ success: true });
+    expect(unknown).toEqual({ success: false, error: "account_missing" });
+    expect(known).toEqual({ success: true });
   });
 });
 

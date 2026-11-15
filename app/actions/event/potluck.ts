@@ -57,6 +57,7 @@ export async function claimPotluckItem(
   const session = await getSession();
   const isHost = item.event.hostId === session?.userId || session?.role === "ADMIN";
   const isCohost = item.event.coHosts.some((ch) => ch.userId === session?.userId);
+  if (!session) return { success: false, error: await eventActionMessage("unauthorized") };
   if (!isHost && !isCohost) {
     const rsvp = await findApprovedGuestByToken(guestEditToken, item.eventId);
     if (!rsvp) {
@@ -113,6 +114,7 @@ export async function unclaimPotluckItem(
   // SEC-4 / SEC-24: hosts/cohosts/admins may unclaim freely (and pass the target
   // claimant's name). A guest must prove an approved RSVP by its secret
   // editToken; the name is then taken from that RSVP, never the client.
+  if (!session) return { success: false, error: await eventActionMessage("unauthorized") };
   if (!isHost && !isCohost) {
     const rsvp = await findApprovedGuestByToken(guestEditToken, item.eventId);
     if (!rsvp) {

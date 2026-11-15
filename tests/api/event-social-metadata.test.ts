@@ -10,7 +10,7 @@ describe("event segment social metadata fallback", () => {
     });
 
     expect(metadata.title).toBe("Event invitation");
-    expect(metadata.description).toBe("View this event invitation on RSVP to Me.");
+    expect(metadata.description).toBe("View this event invitation on Invita.");
     expect(metadata.alternates?.canonical).toBe("/e/missing-or-protected-event");
     expect(metadata.robots).toMatchObject({ index: false, follow: false });
     expect(metadata.openGraph).toMatchObject({

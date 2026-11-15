@@ -394,9 +394,9 @@ export function EventPage({
     try {
       const prepared = await prepareCommentImage(file);
       if (commentPhotoPick.current !== generation) return;
-      const jpeg = new File([prepared], "comentario.jpg", { type: "image/jpeg" });
-      setCommentPhoto(jpeg);
-      setCommentPhotoPreview(URL.createObjectURL(jpeg));
+      const webp = new File([prepared], "comentario.webp", { type: "image/webp" });
+      setCommentPhoto(webp);
+      setCommentPhotoPreview(URL.createObjectURL(webp));
     } catch (error) {
       if (commentPhotoPick.current !== generation) return;
       setCommentPhotoError(error instanceof Error ? error.message : "unreadable");
@@ -979,6 +979,10 @@ export function EventPage({
                 guestEditToken={guestEditToken}
                 guestRsvpId={guestRsvpId}
                 theme={t}
+                canComment={
+                  event.commentsEnabled && (isHost || isApprovedGuest || canViewerComment)
+                }
+                authorName={selfAuthorName}
               />
 
               <PollsSection

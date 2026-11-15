@@ -36,30 +36,82 @@ export async function prepareCommentImage(file: File): Promise<Blob> {
     context.fillStyle = "#ffffff";
     context.fillRect(0, 0, width, height);
     context.drawImage(bitmap, 0, 0, width, height);
-    const blob = await canvasToJpeg(canvas, 0.85);
+    const blob = await canvasToWebp(canvas, 0.8);
     if (blob.size <= COMMENT_IMAGE_MAX_BYTES) return blob;
-    const smaller = await canvasToJpeg(canvas, 0.6);
-    if (smaller.size <= COMMENT_IMAGE_MAX_BYTES) return smaller;
     throw new Error("too_large");
   } finally {
     bitmap.close();
   }
 }
 
-function canvasToJpeg(canvas: HTMLCanvasElement, quality: number): Promise<Blob> {
+function canvasToWebp(canvas: HTMLCanvasElement, quality: number): Promise<Blob> {
   return new Promise((resolve, reject) => {
     canvas.toBlob(
       (blob) => {
-        if (!blob || blob.type !== "image/jpeg") {
+        if (!blob || blob.type !== "image/webp") {
           reject(new Error("unreadable"));
           return;
         }
         resolve(blob);
       },
-      "image/jpeg",
+      "image/webp",
       quality
     );
   });
+}
+
+const ALBUM_IMAGE_MAX_EDGE = 1600;
+
+export async function prepareAlbumImage(file: File): Promise<File> {
+  if (file.size < 1 || file.size > COMMENT_SOURCE_MAX_BYTES) {
+    throw new Error("too_large");
+  }
+  let bitmap: ImageBitmap;
+  try {
+    bitmap = await createImageBitmap(file);
+  } catch {
+    throw new Error("unreadable");
+  }
+  try {
+    if (
+      bitmap.width < 1 ||
+      bitmap.height < 1 ||
+      bitmap.width * bitmap.height > COMMENT_SOURCE_MAX_PIXELS
+    ) {
+      throw new Error("too_large");
+    }
+    const scale = Math.min(
+      ALBUM_IMAGE_MAX_EDGE / bitmap.width,
+      ALBUM_IMAGE_MAX_EDGE / bitmap.height,
+      1
+    );
+    const width = Math.max(1, Math.round(bitmap.width * scale));
+    const height = Math.max(1, Math.round(bitmap.height * scale));
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    const context = canvas.getContext("2d");
+    if (!context) throw new Error("unreadable");
+    context.fillStyle = "#ffffff";
+    context.fillRect(0, 0, width, height);
+    context.drawImage(bitmap, 0, 0, width, height);
+    const blob = await new Promise<Blob>((resolve, reject) => {
+      canvas.toBlob(
+        (result) => {
+          if (!result || result.type !== "image/jpeg") {
+            reject(new Error("unreadable"));
+            return;
+          }
+          resolve(result);
+        },
+        "image/jpeg",
+        0.85
+      );
+    });
+    return new File([blob], "album.jpg", { type: "image/jpeg" });
+  } finally {
+    bitmap.close();
+  }
 }
 
 export function compressImage(

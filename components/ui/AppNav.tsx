@@ -37,7 +37,7 @@ export function AppNavLogo({
               }`}
             />
             <span
-              className={`font-display text-2xl font-bold tracking-tight ${stardust ? "text-white" : "text-ink"}`}
+              className={`font-brand text-2xl font-bold tracking-tight ${stardust ? "text-white" : "text-ink"}`}
             >
               invita
             </span>
@@ -53,11 +53,13 @@ export function AppTopNav({
   user,
   href,
   variant = "default",
+  showSignIn = true,
 }: {
   user: DropdownUser | null;
   onLocaleChange?: (locale: Locale) => Promise<void>;
   href?: string;
   variant?: "default" | "fixed" | "event-overlay";
+  showSignIn?: boolean;
 }) {
   const stardust = variant === "default" || variant === "fixed" || variant === "event-overlay";
   return (
@@ -68,7 +70,7 @@ export function AppTopNav({
         <div className="flex items-center gap-3">
           {user ? (
             <ProfileDropdown user={user} />
-          ) : (
+          ) : showSignIn ? (
             <Link
               href="/auth/sign-in"
               className={
@@ -79,7 +81,7 @@ export function AppTopNav({
             >
               Iniciar sesión
             </Link>
-          )}
+          ) : null}
         </div>
       }
     />

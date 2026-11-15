@@ -21,6 +21,7 @@ export type DashboardEvent = {
   host?: { name: string | null; email: string | null; avatarUrl: string | null } | null;
   coHosts?: { id: string; name: string | null; email: string | null; avatarUrl: string | null }[];
   commentCount: number;
+  photoCount: number;
   rsvpDeadline: Date | null;
   hostDisplayName: string | null;
 };
@@ -44,6 +45,7 @@ export type DashboardInvite = {
   host: { name: string | null; email: string | null; avatarUrl: string | null } | null;
   coHosts?: { id: string; name: string | null; email: string | null; avatarUrl: string | null }[];
   commentCount: number;
+  photoCount: number;
   userRsvpStatus: string;
   userRsvpEditToken: string;
   rsvpDeadline: Date | null;

@@ -14,19 +14,25 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export const dynamic = "force-dynamic";
 
-export default async function RegisterPage() {
+export default async function RegisterPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ email?: string }>;
+}) {
   const nonce = (await headers()).get("x-nonce") ?? undefined;
-  const [openRegistration, sessionUser] = await Promise.all([
+  const [{ email }, openRegistration, sessionUser] = await Promise.all([
+    searchParams,
     isOpenRegistrationActive(),
     getSessionUser(),
   ]);
+  const initialEmail = typeof email === "string" && email.includes("@") ? email.trim() : "";
   return (
     <CaptchaProvider
       siteKey={getCaptchaSiteKey()}
       bypass={sessionUser?.role === "ADMIN"}
       nonce={nonce}
     >
-      <RegisterForm openRegistration={openRegistration} />
+      <RegisterForm openRegistration={openRegistration} initialEmail={initialEmail} />
     </CaptchaProvider>
   );
 }

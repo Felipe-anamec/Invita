@@ -24,18 +24,22 @@ vi.mock("@/lib/db", () => ({
     async $transaction(action: (client: unknown) => Promise<unknown>) {
       return action(this);
     },
+    user: { findUnique: vi.fn().mockResolvedValue(null) },
     rSVP: {
       findUnique: mockRsvpFindUnique,
       count: mockRsvpCount,
       update: mockRsvpUpdate,
       updateMany: vi.fn(),
+      findMany: vi.fn().mockResolvedValue([]),
     },
     plusOneGuest: { deleteMany: vi.fn(), createMany: vi.fn() },
     rSVPAnswer: { upsert: vi.fn() },
   },
 }));
 vi.mock("@/lib/capacityLock", () => ({ withEventCapacityLock: mockWithLock }));
-vi.mock("@/lib/session", () => ({ getSession: vi.fn() }));
+vi.mock("@/lib/session", () => ({
+  getSession: vi.fn().mockResolvedValue({ userId: "guest-1", email: "guest@example.com" }),
+}));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("next/headers", () => ({
   cookies: vi.fn().mockResolvedValue({ get: vi.fn(), set: vi.fn(), delete: vi.fn() }),
@@ -94,7 +98,11 @@ describe("SEC-21(b): updateRSVP re-checks deadline and capacity", () => {
       rsvpRow({ status: "MAYBE", event: { slug: "party", capacity: null, rsvpDeadline: PAST } })
     );
 
-    const result = await updateRSVP("tok-1", { status: "GOING", plusOneCount: 0 });
+    const result = await updateRSVP("tok-1", {
+      unitNumber: "305",
+      status: "GOING",
+      plusOneCount: 0,
+    });
 
     expect(result.success).toBe(false);
     expect(result.error).toMatch(/deadline/i);
@@ -106,7 +114,7 @@ describe("SEC-21(b): updateRSVP re-checks deadline and capacity", () => {
       rsvpRow({ status: "GOING", event: { slug: "party", capacity: null, rsvpDeadline: PAST } })
     );
 
-    const result = await updateRSVP("tok-1", { status: "NO", plusOneCount: 0 });
+    const result = await updateRSVP("tok-1", { unitNumber: "305", status: "NO", plusOneCount: 0 });
 
     expect(result.success).toBe(true);
     expect(mockRsvpUpdate).toHaveBeenCalledOnce();
@@ -116,7 +124,11 @@ describe("SEC-21(b): updateRSVP re-checks deadline and capacity", () => {
     mockRsvpFindUnique.mockResolvedValue(rsvpRow({ status: "MAYBE" }));
     mockRsvpCount.mockResolvedValue(2); // capacity === 2, full
 
-    const result = await updateRSVP("tok-1", { status: "GOING", plusOneCount: 0 });
+    const result = await updateRSVP("tok-1", {
+      unitNumber: "305",
+      status: "GOING",
+      plusOneCount: 0,
+    });
 
     expect(result.success).toBe(false);
     expect(result.error).toMatch(/at capacity/i);
@@ -129,6 +141,7 @@ describe("SEC-21(b): updateRSVP re-checks deadline and capacity", () => {
     mockRsvpCount.mockResolvedValue(2); // full, but this RSVP already holds a seat
 
     const result = await updateRSVP("tok-1", {
+      unitNumber: "305",
       status: "GOING",
       plusOneCount: 0,
       note: "running late",

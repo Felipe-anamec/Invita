@@ -5,7 +5,7 @@ import { presignR2Put, type R2Config } from "@/lib/r2";
 const BASE = "https://fotos.example.com";
 const EVENT_ID = "cmw5ljlt400027csooz13128p";
 const OBJECT_ID = "11111111-1111-4111-8111-111111111111";
-const KEY = `comments/${EVENT_ID}/${OBJECT_ID}.jpg`;
+const KEY = `comments/${EVENT_ID}/${OBJECT_ID}.webp`;
 
 const config: R2Config = {
   accountId: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
@@ -31,7 +31,7 @@ describe("comment image urls", () => {
 });
 
 describe("R2 upload signature", () => {
-  it("presigns a jpeg put without putting the file in the url", () => {
+  it("presigns a webp put without putting the file in the url", () => {
     const url = new URL(presignR2Put(config, KEY, 1200, 120, new Date("2026-11-12T21:00:00.000Z")));
     expect(url.origin).toBe("https://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.r2.cloudflarestorage.com");
     expect(url.pathname).toBe(`/invita-fotos/${KEY}`);

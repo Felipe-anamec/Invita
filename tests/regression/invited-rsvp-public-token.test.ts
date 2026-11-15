@@ -61,6 +61,7 @@ import { addRSVP } from "@/app/actions/event/rsvp";
 const input = {
   eventId: "event",
   guestName: "Someone",
+  unitNumber: "1517",
   guestEmail: "invitee@example.com",
   status: "GOING",
 };

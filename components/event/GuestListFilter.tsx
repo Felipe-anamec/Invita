@@ -32,6 +32,7 @@ type RSVP = {
   guestName: string;
   guestEmail: string | null;
   guestPhone: string | null;
+  unitNumber?: string | null;
   status: "GOING" | "MAYBE" | "NO" | "INVITED";
   plusOneCount: number;
   note: string | null;
@@ -833,6 +834,11 @@ export function GuestListFilter({
                   style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}
                 >
                   <span style={{ fontWeight: 700, fontSize: "15px" }}>{r.guestName}</span>
+                  {r.unitNumber && (
+                    <span style={{ fontSize: "12px", color: t.textMuted }}>
+                      Depto. {r.unitNumber}
+                    </span>
+                  )}
                   {r.plusOneCount > 0 && (
                     <span style={{ fontSize: "12px", color: t.textMuted }}>+{r.plusOneCount}</span>
                   )}

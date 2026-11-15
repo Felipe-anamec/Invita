@@ -1,24 +1,18 @@
 "use server";
 
-import { resolveLocale } from "@/i18n/config";
 import { getRequestTranslator } from "@/i18n/server";
 import { db } from "@/lib/db";
 import { getSession, destroySession } from "@/lib/session";
 import { getSessionUser } from "@/lib/session-user";
 import { scheduleUserDeletion, cancelUserDeletion } from "@/lib/account-deletion";
-import { randomBytes } from "crypto";
-import { sendMagicLinkEmail } from "@/lib/email";
-import { sendMagicLinkSms } from "@/lib/sms";
 import { revalidatePath } from "next/cache";
-import { hashToken } from "@/lib/hash";
 import { assertCaptcha } from "@/lib/captcha";
 
 export async function updateProfileSettings(
   data: {
     name: string;
     avatarUrl?: string | null;
-    email?: string;
-    phone?: string;
+    unitNumber?: string;
   },
   captchaToken?: string | null
 ) {
@@ -30,93 +24,27 @@ export async function updateProfileSettings(
   const user = await db.user.findUnique({ where: { id: sessionUser.id } });
   if (!user) throw new Error(t("Ui.Errors.Profile.userNotFound"));
 
-  // Update name and avatar immediately
+  const storedUnit = user.unitNumber && /^\d{3,4}$/.test(user.unitNumber) ? user.unitNumber : null;
+  let nextUnit = storedUnit;
+  if (!storedUnit && data.unitNumber?.trim()) {
+    const candidate = data.unitNumber.trim();
+    if (!/^\d{3,4}$/.test(candidate)) {
+      throw new Error(t("Ui.Errors.EventActions.invalidUnit"));
+    }
+    nextUnit = candidate;
+  }
+
   await db.user.update({
     where: { id: user.id },
     data: {
       name: data.name,
       avatarUrl: data.avatarUrl,
+      ...(nextUnit && !storedUnit ? { unitNumber: nextUnit } : {}),
     },
   });
 
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
-  const messages: string[] = [];
-
-  // Check email change
-  if (data.email) {
-    const newEmail = data.email.toLowerCase().trim();
-    if (newEmail !== (user.email ?? "")) {
-      // Check if another user already has this email
-      const existing = await db.user.findUnique({ where: { email: newEmail } });
-      if (existing) {
-        throw new Error(t("Ui.Errors.Profile.emailExists"));
-      }
-
-      // Invalidate any previous pending email-change tokens
-      await db.magicToken.updateMany({
-        where: { userId: user.id, type: "EMAIL_CHANGE", used: false },
-        data: { used: true },
-      });
-
-      // Generate verification token
-      const token = randomBytes(32).toString("hex");
-      const expiresAt = new Date(Date.now() + 15 * 60 * 1000); // 15 mins
-      const hashedToken = hashToken(token);
-
-      await db.magicToken.create({
-        data: {
-          userId: user.id,
-          token: hashedToken,
-          expiresAt,
-          type: "EMAIL_CHANGE",
-          metadata: newEmail,
-        },
-      });
-
-      const verifyUrl = `${appUrl}/auth/verify-change?token=${token}`;
-      await sendMagicLinkEmail(newEmail, verifyUrl, resolveLocale(user.preferredLocale));
-      messages.push(t("Ui.Errors.Profile.emailSent"));
-    }
-  }
-
-  // Check phone change
-  if (data.phone) {
-    const newPhone = data.phone.trim().replace(/[\s\-().]/g, "");
-    if (newPhone !== (user.phone ?? "")) {
-      const existing = await db.user.findUnique({ where: { phone: newPhone } });
-      if (existing) {
-        throw new Error(t("Ui.Errors.Profile.phoneExists"));
-      }
-
-      // Invalidate any previous pending phone-change tokens
-      await db.magicToken.updateMany({
-        where: { userId: user.id, type: "PHONE_CHANGE", used: false },
-        data: { used: true },
-      });
-
-      // Generate verification token
-      const token = randomBytes(32).toString("hex");
-      const expiresAt = new Date(Date.now() + 15 * 60 * 1000);
-      const hashedToken = hashToken(token);
-
-      await db.magicToken.create({
-        data: {
-          userId: user.id,
-          token: hashedToken,
-          expiresAt,
-          type: "PHONE_CHANGE",
-          metadata: newPhone,
-        },
-      });
-
-      const verifyUrl = `${appUrl}/auth/verify-change?token=${token}`;
-      await sendMagicLinkSms(newPhone, verifyUrl, resolveLocale(user.preferredLocale));
-      messages.push(t("Ui.Errors.Profile.phoneSent"));
-    }
-  }
-
   revalidatePath("/profile");
-  return { success: true, messages };
+  return { success: true, messages: [] as string[] };
 }
 
 export async function getUserProfile() {
@@ -130,6 +58,7 @@ export async function getUserProfile() {
       name: true,
       email: true,
       phone: true,
+      unitNumber: true,
       avatarUrl: true,
       role: true,
       emailNotifications: true,

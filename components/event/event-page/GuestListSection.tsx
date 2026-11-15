@@ -8,7 +8,7 @@ import type { ResolvedTheme } from "@/lib/theme";
 import { EventCard } from "./EventCard";
 import { GuestRsvpGroup } from "../GuestRsvpGroup";
 import { resolveGuestRsvpDisplay, showGuestResponseTotal } from "@/lib/guestRsvpDisplay";
-import { partyFeeRecord } from "@/lib/fees";
+import { parseStoredFeeCounts, partyFeeRecord, storedFeeSummary } from "@/lib/fees";
 
 export function GuestListSection({
   event,
@@ -113,18 +113,25 @@ export function GuestListSection({
                     <div>
                       <div>
                         {r.guestName}
+                        {isHost && r.unitNumber ? ` · Depto. ${r.unitNumber}` : ""}
                         {r.plusOneCount > 0 &&
                           ` · ${translate("partySize", { count: 1 + r.plusOneCount })}`}
-                        {partyFeeRecord([
-                          { label: r.feeLabel, amount: r.feeAmount },
-                          ...(r.plusOneGuests ?? []),
-                        ])?.summary && (
+                        {(
+                          storedFeeSummary(parseStoredFeeCounts(r.feeCounts)) ??
+                          partyFeeRecord([
+                            { label: r.feeLabel, amount: r.feeAmount },
+                            ...(r.plusOneGuests ?? []),
+                          ])
+                        )?.summary && (
                           <div style={{ fontSize: "11px", color: t.textMuted, marginTop: "2px" }}>
                             {
-                              partyFeeRecord([
-                                { label: r.feeLabel, amount: r.feeAmount },
-                                ...(r.plusOneGuests ?? []),
-                              ])?.summary
+                              (
+                                storedFeeSummary(parseStoredFeeCounts(r.feeCounts)) ??
+                                partyFeeRecord([
+                                  { label: r.feeLabel, amount: r.feeAmount },
+                                  ...(r.plusOneGuests ?? []),
+                                ])
+                              )?.summary
                             }
                           </div>
                         )}
@@ -171,6 +178,7 @@ export function GuestListSection({
                     })}
                     <span>
                       {r.guestName}
+                      {isHost && r.unitNumber ? ` · Depto. ${r.unitNumber}` : ""}
                       {r.plusOneCount > 0 &&
                         ` · ${translate("partySize", { count: 1 + r.plusOneCount })}`}
                     </span>
@@ -208,7 +216,10 @@ export function GuestListSection({
                       fontSize: "10px",
                       minWidth: "20px",
                     })}
-                    <span>{r.guestName}</span>
+                    <span>
+                      {r.guestName}
+                      {isHost && r.unitNumber ? ` · Depto. ${r.unitNumber}` : ""}
+                    </span>
                   </div>
                 ))}
               </div>

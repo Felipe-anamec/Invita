@@ -521,7 +521,13 @@ describe("#749 RSVP name corrections", () => {
       checkIn: { id: "check" },
     });
     expect(
-      (await updateRSVP("secret-token", { status: "NO", guestName: "  Corrected Name  " })).success
+      (
+        await updateRSVP("secret-token", {
+          unitNumber: "305",
+          status: "NO",
+          guestName: "  Corrected Name  ",
+        })
+      ).success
     ).toBe(true);
     expect(mocks.update).toHaveBeenCalledWith({
       where: { editToken: "secret-token" },
@@ -546,27 +552,41 @@ describe("#749 RSVP name corrections", () => {
   it.each(["", " ", "x".repeat(101)])(
     "rejects blank/overlong guest and organizer names",
     async (guestName) => {
-      expect((await updateRSVP("secret-token", { status: "NO", guestName })).success).toBe(false);
-      expect((await updateRsvpAsHost("rsvp", { status: "NO", guestName })).success).toBe(false);
+      expect(
+        (await updateRSVP("secret-token", { unitNumber: "305", status: "NO", guestName })).success
+      ).toBe(false);
+      expect(
+        (await updateRsvpAsHost("rsvp", { unitNumber: "305", status: "NO", guestName })).success
+      ).toBe(false);
       expect(mocks.update).not.toHaveBeenCalled();
     }
   );
 
   it("omits name writes when absent; organizer corrections still require host authority", async () => {
-    await updateRSVP("secret-token", { status: "NO" });
+    await updateRSVP("secret-token", { unitNumber: "305", status: "NO" });
     expect(mocks.update.mock.calls[0][0].data).not.toHaveProperty("guestName");
-    await updateRsvpAsHost("rsvp", { status: "NO", guestName: "Organizer correction" });
+    await updateRsvpAsHost("rsvp", {
+      unitNumber: "305",
+      status: "NO",
+      guestName: "Organizer correction",
+    });
     expect(mocks.update).toHaveBeenLastCalledWith({
       where: { id: "rsvp" },
       data: expect.objectContaining({ guestName: "Organizer correction" }),
     });
     mocks.session.mockResolvedValue({ userId: "stranger", role: "HOST" });
     await expect(
-      updateRsvpAsHost("rsvp", { status: "NO", guestName: "Unauthorized" })
+      updateRsvpAsHost("rsvp", { unitNumber: "305", status: "NO", guestName: "Unauthorized" })
     ).rejects.toThrow("Forbidden");
     mocks.findUnique.mockResolvedValue(null);
     expect(
-      (await updateRSVP("bad-token", { status: "NO", guestName: "Unauthorized" })).success
+      (
+        await updateRSVP("bad-token", {
+          unitNumber: "305",
+          status: "NO",
+          guestName: "Unauthorized",
+        })
+      ).success
     ).toBe(false);
   });
 });

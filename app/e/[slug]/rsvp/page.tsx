@@ -8,6 +8,8 @@ import { stardustTheme } from "@/components/event/event-page/stardustTheme";
 import { RsvpFlow } from "@/components/rsvp/RsvpFlow";
 import { getChannelConfig } from "@/lib/config";
 import { resolveEffectConfig } from "@/lib/effects";
+import { departmentGuestLimit } from "@/lib/department-limit";
+import { countDepartmentSeats } from "@/lib/unit-quota";
 
 type Props = {
   params: Promise<{ slug: string }>;
@@ -19,7 +21,13 @@ export default async function RsvpPage({ params, searchParams }: Props) {
   const { slug } = await params;
   const { token, status, return: returnTo } = await searchParams;
 
-  const [sessionUser, channelConfig] = await Promise.all([getSessionUser(), getChannelConfig()]);
+  const sessionUser = await getSessionUser();
+  if (!sessionUser) {
+    const next = `/e/${slug}/rsvp${status ? `?status=${status}` : ""}`;
+    redirect(`/auth/sign-in?redirect=${encodeURIComponent(next)}`);
+  }
+
+  const channelConfig = await getChannelConfig();
 
   const validStatuses = ["GOING", "MAYBE", "NO"] as const;
   const initialStatus = validStatuses.find((s) => s === status?.toUpperCase());
@@ -69,6 +77,15 @@ export default async function RsvpPage({ params, searchParams }: Props) {
   const { decision } = await resolveEventAccess(event, slug, { token });
   if (decision !== "granted") redirect(`/e/${slug}`);
 
+  const accountUnit =
+    sessionUser?.unitNumber && /^\d{3,4}$/.test(sessionUser.unitNumber)
+      ? sessionUser.unitNumber
+      : null;
+  const departmentQuota = {
+    limit: departmentGuestLimit(event),
+    used: accountUnit ? await countDepartmentSeats(event.id, accountUnit) : 0,
+  };
+
   const theme = stardustTheme(
     resolveTheme(
       event.theme?.baseTheme ?? "DARK",
@@ -96,6 +113,8 @@ export default async function RsvpPage({ params, searchParams }: Props) {
     questionnaireEnabled: event.questionnaireEnabled,
     rsvpFields: event.rsvpFields,
     feeTiers: event.feeTiers,
+    communityNoticeEnabled: event.communityNoticeEnabled,
+    communityNotice: event.communityNotice,
     polls: event.polls,
     potluckItems: event.potluckItems,
   };
@@ -120,11 +139,13 @@ export default async function RsvpPage({ params, searchParams }: Props) {
           id: rsvp.id,
           editToken: rsvp.editToken,
           guestName: rsvp.guestName,
+          unitNumber: rsvp.unitNumber,
           status: (rsvp.status === "INVITED" ? "GOING" : rsvp.status) as "GOING" | "MAYBE" | "NO",
           plusOneCount: rsvp.plusOneCount,
           note: rsvp.note,
           plusOneGuests: rsvp.plusOneGuests,
           feeLabel: rsvp.feeLabel,
+          feeCounts: rsvp.feeCounts,
           answers: rsvp.answers.map((a) => ({ rsvpFieldId: a.rsvpFieldId, value: a.value })),
           // #754: pass only whether a contact exists, never the contact itself.
           hasContact: !!(rsvp.guestEmail || rsvp.guestPhone),
@@ -133,6 +154,15 @@ export default async function RsvpPage({ params, searchParams }: Props) {
         initialStatus={initialStatus}
         returnPath={returnTo === "guests" ? `/e/${slug}/guests` : undefined}
         sessionUser={sessionUser}
+        departmentQuota={await (async () => {
+          const quotaUnit =
+            (rsvp.unitNumber && /^\d{3,4}$/.test(rsvp.unitNumber) ? rsvp.unitNumber : null) ??
+            accountUnit;
+          return {
+            limit: departmentGuestLimit(event),
+            used: quotaUnit ? await countDepartmentSeats(event.id, quotaUnit, rsvp.id) : 0,
+          };
+        })()}
         channelConfig={channelConfig}
         organizerOverride={isOrganizer}
         readOnlyReason={
@@ -152,6 +182,7 @@ export default async function RsvpPage({ params, searchParams }: Props) {
       effect={effect}
       initialStatus={initialStatus}
       sessionUser={sessionUser}
+      departmentQuota={departmentQuota}
       channelConfig={channelConfig}
     />
   );

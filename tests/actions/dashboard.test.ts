@@ -36,7 +36,12 @@ vi.mock("@/lib/sms", () => ({
   sendSmsBlast: vi.fn().mockResolvedValue(2),
 }));
 
-import { getDashboardEvents, getDashboardActivity, getDashboardInvites } from "@/app/actions/event";
+import {
+  getDashboardEvents,
+  getDashboardActivity,
+  getDashboardInvites,
+  getDashboardPublicEvents,
+} from "@/app/actions/event";
 
 const USER_ID = "user-1";
 const OTHER_HOST_ID = "host-2";
@@ -259,6 +264,45 @@ describe("getDashboardActivity", () => {
               title: true,
               slug: true,
             },
+          },
+        },
+      })
+    );
+  });
+});
+
+describe("getDashboardPublicEvents", () => {
+  it("returns empty array when no session", async () => {
+    mockGetSession.mockResolvedValue(null);
+    const result = await getDashboardPublicEvents();
+    expect(result).toEqual([]);
+    expect(mockEventFindMany).not.toHaveBeenCalled();
+  });
+
+  it("lists published public events the viewer does not host or already attend", async () => {
+    asUser();
+    mockUserFindUnique.mockResolvedValue({ id: USER_ID, email: "user@example.com", phone: null });
+    mockEventFindMany.mockResolvedValue([]);
+
+    await getDashboardPublicEvents();
+
+    expect(mockEventFindMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          visibility: "PUBLIC",
+          status: "PUBLISHED",
+          NOT: {
+            OR: [
+              { hostId: USER_ID },
+              { coHosts: { some: { userId: USER_ID } } },
+              {
+                rsvps: {
+                  some: {
+                    OR: [{ userId: USER_ID }, { guestEmail: "user@example.com" }],
+                  },
+                },
+              },
+            ],
           },
         },
       })

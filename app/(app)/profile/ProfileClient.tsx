@@ -32,6 +32,7 @@ interface ProfileData {
   name: string | null;
   email: string | null;
   phone: string | null;
+  unitNumber: string | null;
   avatarUrl: string | null;
   role: "GUEST" | "HOST" | "ADMIN";
   emailNotifications: boolean;
@@ -55,8 +56,8 @@ export default function ProfileClient({
   const searchParams = useSearchParams();
 
   const [name, setName] = useState(initialProfile.name || "");
-  const [email, setEmail] = useState(initialProfile.email || "");
-  const [phone, setPhone] = useState(initialProfile.phone || "");
+  const [unitNumber, setUnitNumber] = useState(initialProfile.unitNumber || "");
+  const unitLocked = /^\d{3,4}$/.test(initialProfile.unitNumber || "");
   const [avatarUrl, setAvatarUrl] = useState(initialProfile.avatarUrl || "");
 
   const [isPending, startTransition] = useTransition();
@@ -148,8 +149,6 @@ export default function ProfileClient({
           {
             name,
             avatarUrl: url,
-            email: initialProfile.email || undefined,
-            phone: initialProfile.phone || undefined,
           },
           token
         )
@@ -178,8 +177,7 @@ export default function ProfileClient({
             {
               name,
               avatarUrl,
-              email: email.trim() || undefined,
-              phone: phone.trim() || undefined,
+              unitNumber: unitLocked ? undefined : unitNumber,
             },
             token
           )
@@ -370,21 +368,41 @@ export default function ProfileClient({
             <FormField label={t("email")} style={{ marginBottom: 0 }}>
               <AppInput
                 type="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                style={{ padding: "12px 16px" }}
+                value={initialProfile.email || ""}
+                readOnly
+                disabled
+                style={{ padding: "12px 16px", opacity: 0.7 }}
               />
+              <div style={{ color: APP_SHELL.textMuted, fontSize: "12px", marginTop: "6px" }}>
+                {t("emailLocked")}
+              </div>
             </FormField>
 
-            {channelConfig.sms && (
+            <FormField label={t("unitNumber")} style={{ marginBottom: 0 }}>
+              <AppInput
+                type="text"
+                inputMode="numeric"
+                value={unitNumber}
+                readOnly={unitLocked}
+                disabled={unitLocked}
+                maxLength={4}
+                placeholder="305"
+                onChange={(e) => setUnitNumber(e.target.value.replace(/\D/g, "").slice(0, 4))}
+                style={{ padding: "12px 16px", opacity: unitLocked ? 0.7 : 1 }}
+              />
+              <div style={{ color: APP_SHELL.textMuted, fontSize: "12px", marginTop: "6px" }}>
+                {unitLocked ? t("unitNumberLocked") : t("unitNumberHint")}
+              </div>
+            </FormField>
+
+            {channelConfig.sms && initialProfile.phone && (
               <FormField label={t("phone")} style={{ marginBottom: 0 }}>
                 <AppInput
                   type="tel"
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  placeholder="+15555555555"
-                  style={{ padding: "12px 16px" }}
+                  value={initialProfile.phone}
+                  readOnly
+                  disabled
+                  style={{ padding: "12px 16px", opacity: 0.7 }}
                 />
               </FormField>
             )}

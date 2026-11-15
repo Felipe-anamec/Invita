@@ -60,6 +60,76 @@ export function partyFeeRecord(
   return { summary: `${summary} · ${formatClp(total)}`, total };
 }
 
+export type StoredFeeCount = { label: string; count: number; amount: number };
+
+export function buildFeeCounts(
+  tiers: FeeTier[],
+  requested: { label: string; count: number }[]
+):
+  | {
+      ok: true;
+      counts: StoredFeeCount[];
+      own: FeeTier;
+      others: FeeTier[];
+      plusOneCount: number;
+      total: number;
+      summary: string;
+    }
+  | { ok: false } {
+  if (requested.length === 0) return { ok: false };
+  const counts: StoredFeeCount[] = [];
+  const people: FeeTier[] = [];
+  const seen = new Set<string>();
+  for (const row of requested) {
+    if (seen.has(row.label)) return { ok: false };
+    seen.add(row.label);
+    const tier = tiers.find((item) => item.label === row.label);
+    if (!tier || !Number.isInteger(row.count) || row.count < 0 || row.count > 20)
+      return { ok: false };
+    if (row.count > 0) counts.push({ label: tier.label, count: row.count, amount: tier.amount });
+    for (let index = 0; index < row.count; index += 1) people.push(tier);
+  }
+  if (people.length === 0) return { ok: false };
+  return {
+    ok: true,
+    counts,
+    own: people[0],
+    others: people.slice(1),
+    plusOneCount: people.length - 1,
+    total: people.reduce((sum, person) => sum + person.amount, 0),
+    summary: counts.map((row) => `${row.count} ${row.label}`).join(", "),
+  };
+}
+
+export function parseStoredFeeCounts(value: unknown): StoredFeeCount[] {
+  if (!Array.isArray(value)) return [];
+  const counts: StoredFeeCount[] = [];
+  for (const item of value) {
+    if (!item || typeof item !== "object") continue;
+    const label = String((item as { label?: unknown }).label ?? "").trim();
+    const count = Number((item as { count?: unknown }).count);
+    const amount = Number((item as { amount?: unknown }).amount);
+    if (
+      !label ||
+      !Number.isInteger(count) ||
+      count < 1 ||
+      !Number.isInteger(amount) ||
+      amount < 0
+    ) {
+      continue;
+    }
+    counts.push({ label, count, amount });
+  }
+  return counts;
+}
+
+export function storedFeeSummary(counts: StoredFeeCount[]) {
+  if (counts.length === 0) return null;
+  const total = counts.reduce((sum, row) => sum + row.amount * row.count, 0);
+  const summary = counts.map((row) => `${row.label} ×${row.count}`).join(", ");
+  return { summary: `${summary} · ${formatClp(total)}`, total };
+}
+
 export function formatClp(amount: number) {
   return new Intl.NumberFormat("es-CL", {
     style: "currency",

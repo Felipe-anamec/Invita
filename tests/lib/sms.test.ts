@@ -166,7 +166,7 @@ describe("lib/sms.ts", () => {
       const { form } = getTwilioRequest();
       expect(form.get("From")).toBe("+15559999999");
       expect(form.get("To")).toBe("+15551112222");
-      expect(form.get("Body")).toContain("RSVP to Me");
+      expect(form.get("Body")).toContain("Invita");
     });
 
     it("testSmsConfig returns error if missing config fields", async () => {

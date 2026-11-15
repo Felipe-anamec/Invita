@@ -8,7 +8,6 @@ import { getSession } from "@/lib/session";
 import { logActivity } from "@/lib/activity";
 import { logSafe } from "@/lib/logger";
 import { AddCommentSchema } from "@/lib/schemas";
-import { findApprovedGuestByToken } from "./shared";
 import { assertCaptcha } from "@/lib/captcha";
 
 // ── Comments ──────────────────────────────────────────────────────────────────
@@ -83,23 +82,36 @@ export async function addComment(rawInput: unknown, captchaToken?: string | null
       guestName = user?.name?.trim() || user?.email || "Guest";
     }
   } else {
-    // Unauthenticated guest (SEC-3 / SEC-24): authorize with the secret
-    // per-RSVP editToken, not the public rsvpId. The stored display name is
-    // taken from the matched approved RSVP row, never the client `guestName`.
-    const rsvp = await findApprovedGuestByToken(data.guestEditToken, data.eventId);
-    if (!rsvp) {
-      return { success: false, error: await eventActionMessage("commentRsvpRequired") };
-    }
-    guestName = rsvp.guestName;
-    rsvpId = rsvp.id;
+    return { success: false, error: await eventActionMessage("unauthorized") };
   }
 
   // SEC-13: when replying, verify the parent comment belongs to THIS event so a
   // reply can't be threaded under a comment from a different event.
+  const scope = data.scope ?? "event";
+  let photoId: string | null = null;
+  if (scope === "photo") {
+    if (!data.photoId) {
+      return { success: false, error: await eventActionMessage("invalidParentComment") };
+    }
+    const photo = await db.eventPhoto.findFirst({
+      where: { id: data.photoId, eventId: data.eventId },
+      select: { id: true },
+    });
+    if (!photo) {
+      return { success: false, error: await eventActionMessage("invalidParentComment") };
+    }
+    photoId = photo.id;
+  }
+
   let parentId: string | null = null;
   if (data.parentId) {
     const parent = await db.comment.findFirst({
-      where: { id: data.parentId, eventId: data.eventId },
+      where: {
+        id: data.parentId,
+        eventId: data.eventId,
+        scope,
+        photoId,
+      },
       select: { id: true },
     });
     if (!parent) {
@@ -138,17 +150,20 @@ export async function addComment(rawInput: unknown, captchaToken?: string | null
       gifUrl: data.gifUrl || null,
       rsvpId,
       parentId,
+      scope,
+      photoId,
     },
   });
 
-  // Log comment activity
-  const bodyPreview = (data.body || (photoUrl ? "[Foto]" : "[GIF]")).slice(0, 30);
-  await logActivity(
-    data.eventId,
-    "comment_new",
-    `${guestName} commented: "${bodyPreview}"`,
-    guestName
-  ).catch(logSafe("addComment"));
+  if (scope === "event") {
+    const bodyPreview = (data.body || (photoUrl ? "[Foto]" : "[GIF]")).slice(0, 30);
+    await logActivity(
+      data.eventId,
+      "comment_new",
+      `${guestName} commented: "${bodyPreview}"`,
+      guestName
+    ).catch(logSafe("addComment"));
+  }
 
   revalidatePath(`/e/${event.slug}`);
   return { success: true, id: comment.id };

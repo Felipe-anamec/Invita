@@ -132,6 +132,13 @@ export function SettingsPage({
 
   // ── Display & Privacy State ──
   const [commentsEnabled, setCommentsEnabled] = useState(event.commentsEnabled);
+  const [guestsCanAddAlbumPhotos, setGuestsCanAddAlbumPhotos] = useState(
+    event.guestsCanAddAlbumPhotos
+  );
+  const [communityNoticeEnabled, setCommunityNoticeEnabled] = useState(
+    event.communityNoticeEnabled
+  );
+  const [communityNotice, setCommunityNotice] = useState(event.communityNotice ?? "");
   const [guestSharingEnabled, setGuestSharingEnabled] = useState(event.guestSharingEnabled);
   const [guestListVis, setGuestListVis] = useState(event.guestListVis);
   const [guestRsvpDisplay, setGuestRsvpDisplay] = useState(() => guestRsvpDisplayFields(event));
@@ -347,6 +354,18 @@ export function SettingsPage({
           : allowEditAfterDeadline,
       commentsEnabled:
         overrides.commentsEnabled !== undefined ? overrides.commentsEnabled : commentsEnabled,
+      guestsCanAddAlbumPhotos:
+        overrides.guestsCanAddAlbumPhotos !== undefined
+          ? overrides.guestsCanAddAlbumPhotos
+          : guestsCanAddAlbumPhotos,
+      communityNoticeEnabled:
+        overrides.communityNoticeEnabled !== undefined
+          ? overrides.communityNoticeEnabled
+          : communityNoticeEnabled,
+      communityNotice:
+        overrides.communityNotice !== undefined
+          ? overrides.communityNotice
+          : communityNotice || null,
       guestListVis: overrides.guestListVis !== undefined ? overrides.guestListVis : guestListVis,
       showTimestamps:
         overrides.showTimestamps !== undefined ? overrides.showTimestamps : showTimestamps,
@@ -1097,6 +1116,12 @@ export function SettingsPage({
           <DisplayOptionsPanel
             commentsEnabled={commentsEnabled}
             setCommentsEnabled={setCommentsEnabled}
+            guestsCanAddAlbumPhotos={guestsCanAddAlbumPhotos}
+            setGuestsCanAddAlbumPhotos={setGuestsCanAddAlbumPhotos}
+            communityNoticeEnabled={communityNoticeEnabled}
+            setCommunityNoticeEnabled={setCommunityNoticeEnabled}
+            communityNotice={communityNotice}
+            setCommunityNotice={setCommunityNotice}
             guestSharingEnabled={guestSharingEnabled}
             setGuestSharingEnabled={setGuestSharingEnabled}
             guestListVis={guestListVis}

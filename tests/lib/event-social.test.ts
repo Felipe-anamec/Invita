@@ -75,7 +75,7 @@ describe("event social metadata", () => {
 
     expect(isEventSociallyShareable(event)).toBe(false);
     expect(metadata.title).toBe("Event invitation");
-    expect(metadata.description).toBe("View this event invitation on RSVP to Me.");
+    expect(metadata.description).toBe("View this event invitation on Invita.");
     expect(metadata.robots).toEqual({ index: false, follow: false });
     expect(serialized).not.toContain("Summer Party");
     expect(serialized).not.toContain("evening with friends");
@@ -132,7 +132,7 @@ describe("localized social presentation", () => {
       presentation
     );
     expect(metadata.title).toBe("Uitnodiging voor een evenement");
-    expect(metadata.description).toBe("Bekijk deze uitnodiging op RSVP to Me.");
+    expect(metadata.description).toBe("Bekijk deze uitnodiging op Invita.");
     expect(JSON.stringify(metadata)).not.toContain("Summer Party");
     expect(metadata.robots).toEqual({ index: false, follow: false });
   });

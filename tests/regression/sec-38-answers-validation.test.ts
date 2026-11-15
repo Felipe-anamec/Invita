@@ -47,16 +47,19 @@ vi.mock("@/lib/db", () => ({
       update: mockRsvpUpdate,
       updateMany: vi.fn(),
       count: vi.fn(),
+      findMany: vi.fn().mockResolvedValue([]),
     },
     rSVPAnswer: { createMany: mockAnswerCreateMany, upsert: mockAnswerUpsert },
     plusOneGuest: { deleteMany: vi.fn(), createMany: vi.fn() },
-    user: { upsert: vi.fn() },
+    user: { upsert: vi.fn(), findUnique: vi.fn().mockResolvedValue(null) },
   },
 }));
 vi.mock("@/lib/capacityLock", () => ({ withEventCapacityLock: mockWithLock }));
 vi.mock("@/lib/rateLimit", () => ({ rateLimit: mockRateLimit }));
 vi.mock("@/lib/clientIp", () => ({ getClientIp: vi.fn().mockResolvedValue("127.0.0.1") }));
-vi.mock("@/lib/session", () => ({ getSession: vi.fn() }));
+vi.mock("@/lib/session", () => ({
+  getSession: vi.fn().mockResolvedValue({ userId: "guest-1", email: "guest@example.com" }),
+}));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("next/headers", () => ({
   cookies: vi.fn().mockResolvedValue({ get: vi.fn(), set: vi.fn(), delete: vi.fn() }),
@@ -106,6 +109,7 @@ describe("SEC-38: answer value length cap", () => {
       AddRsvpSchema.parse({
         eventId: "evt-1",
         guestName: "Alice",
+        unitNumber: "305",
         status: "GOING",
         plusOneCount: 0,
         answers: { "field-own": "x".repeat(2001) },
@@ -119,6 +123,7 @@ describe("SEC-38: answer keys scoped to the event's own questions", () => {
     await addRSVP({
       eventId: "evt-1",
       guestName: "Alice",
+      unitNumber: "305",
       status: "GOING",
       plusOneCount: 0,
       answers: { "field-own": "yes", "field-foreign": "injected" },
@@ -145,6 +150,7 @@ describe("SEC-38: answer keys scoped to the event's own questions", () => {
     mockRsvpUpdate.mockResolvedValue({});
 
     await updateRSVP("tok-1", {
+      unitNumber: "305",
       status: "GOING",
       plusOneCount: 0,
       answers: { "field-own": "yes", "field-foreign": "injected" },

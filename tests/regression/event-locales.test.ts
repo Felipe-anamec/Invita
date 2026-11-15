@@ -22,6 +22,7 @@ import { addRSVP, verifyEventPassword } from "@/app/actions/event/rsvp";
 const input = {
   eventId: "event1",
   guestName: "Alice",
+  unitNumber: "305",
   guestEmail: "alice@example.com",
   status: "GOING",
   plusOneCount: 0,

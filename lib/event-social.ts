@@ -117,7 +117,7 @@ export function buildEventSocialMetadata(
     openGraph: {
       type: "website",
       locale: locale.replaceAll("-", "_"),
-      siteName: "RSVP to Me",
+      siteName: "Invita",
       title,
       description,
       url: canonicalPath,

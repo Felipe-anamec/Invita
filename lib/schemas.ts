@@ -26,6 +26,10 @@ export const SendMagicLinkSchema = z.object({
 export const RegisterHostSchema = z.object({
   email: z.string().trim().email().toLowerCase().check(maxCodeUnits(100)),
   name: z.string().trim().min(1).check(maxCodeUnits(100)),
+  unitNumber: z
+    .string()
+    .trim()
+    .regex(/^\d{3,4}$/),
   inviteCode: z.string().trim().check(maxCodeUnits(100)).optional().or(z.literal("")),
 });
 
@@ -40,6 +44,8 @@ export const AddCommentSchema = z.object({
   // token/authenticated authors the stored name is derived server-side.
   guestEditToken: z.string().trim().optional().nullable(),
   parentId: z.string().trim().optional().nullable(),
+  scope: z.enum(["event", "album", "photo"]).default("event"),
+  photoId: z.string().trim().optional().nullable(),
 });
 
 export const CreateEventSchema = z.object({
@@ -60,6 +66,8 @@ export const CreateEventSchema = z.object({
   feeDescription: z.string().trim().check(maxCodeUnits(500)).optional().nullable(),
   virtualUrl: HttpUrlSchema.optional().nullable().or(z.literal("")),
   visibility: z.enum(["PUBLIC", "UNLISTED", "PRIVATE"]).default("UNLISTED"),
+  communityNoticeEnabled: z.boolean().optional().default(false),
+  communityNotice: z.string().trim().check(maxCodeUnits(1000)).optional().nullable(),
 });
 
 export const AddEventPhotoSchema = z.object({
@@ -103,7 +111,20 @@ export const AddRsvpSchema = z.object({
     .array(z.string().trim().check(maxCodeUnits(40)))
     .max(10)
     .optional(),
+  feeCounts: z
+    .array(
+      z.object({
+        label: z.string().trim().min(1).check(maxCodeUnits(40)),
+        count: z.number().int().min(0).max(20),
+      })
+    )
+    .max(12)
+    .optional(),
   note: z.string().trim().check(maxCodeUnits(1000)).optional(),
+  unitNumber: z
+    .string()
+    .trim()
+    .regex(/^\d{3,4}$/),
   // SEC-38: cap answer length (parity with note/comment caps); keys are further
   // validated against the event's own rsvpFields in addRSVP/updateRSVP.
   answers: z
@@ -137,6 +158,9 @@ export const SaveEventSettingsSchema = z.object({
   showTimestamps: z.boolean().optional(),
   password: z.string().nullable().optional(),
   guestSharingEnabled: z.boolean().optional(),
+  guestsCanAddAlbumPhotos: z.boolean().optional(),
+  communityNoticeEnabled: z.boolean().optional(),
+  communityNotice: z.string().trim().check(maxCodeUnits(1000)).nullable().optional(),
   guestsCanInvite: z.boolean().optional(),
   hostDisplayName: z.string().trim().check(maxCodeUnits(100)).nullable().optional(),
   hostAlertEmail: z.boolean().optional(),
@@ -145,6 +169,10 @@ export const SaveEventSettingsSchema = z.object({
 
 export const UpdateRsvpSchema = z.object({
   guestName: z.string().trim().min(1).check(maxCodeUnits(100)).optional(),
+  unitNumber: z
+    .string()
+    .trim()
+    .regex(/^\d{3,4}$/),
   status: z.enum(["GOING", "MAYBE", "NO"]),
   plusOneCount: z.number().int().min(0).max(10).default(0),
   plusOneGuestNames: z.array(z.string().trim().check(maxCodeUnits(100))).optional(),
@@ -152,6 +180,15 @@ export const UpdateRsvpSchema = z.object({
   plusOneFees: z
     .array(z.string().trim().check(maxCodeUnits(40)))
     .max(10)
+    .optional(),
+  feeCounts: z
+    .array(
+      z.object({
+        label: z.string().trim().min(1).check(maxCodeUnits(40)),
+        count: z.number().int().min(0).max(20),
+      })
+    )
+    .max(12)
     .optional(),
   note: z.string().trim().check(maxCodeUnits(1000)).optional(),
   // SEC-38: same caps as AddRsvpSchema.

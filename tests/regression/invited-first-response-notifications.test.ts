@@ -99,7 +99,9 @@ vi.mock("@/lib/activity", () => ({ logActivity: mockActivity, iconLabel: vi.fn()
 vi.mock("@/lib/capacityLock", () => ({
   withEventCapacityLock: vi.fn((_eventId: string, fn: () => Promise<unknown>) => fn()),
 }));
-vi.mock("@/lib/session", () => ({ getSession: vi.fn().mockResolvedValue(null) }));
+vi.mock("@/lib/session", () => ({
+  getSession: vi.fn().mockResolvedValue({ userId: "guest-1", email: "guest@example.com" }),
+}));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("next/headers", () => ({
   cookies: vi.fn().mockResolvedValue({ get: vi.fn(), set: vi.fn(), delete: vi.fn() }),
@@ -148,7 +150,13 @@ function invitedRsvp(overrides: Record<string, unknown> = {}) {
   };
 }
 
-const ANSWER = { status: "GOING" as const, plusOneCount: 1, guestName: "Alice QA", note: "Yay" };
+const ANSWER = {
+  status: "GOING" as const,
+  plusOneCount: 1,
+  guestName: "Alice QA",
+  unitNumber: "305",
+  note: "Yay",
+};
 
 async function flushAsync() {
   for (let i = 0; i < 5; i++) await new Promise((resolve) => setTimeout(resolve, 0));

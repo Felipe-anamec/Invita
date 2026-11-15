@@ -30,7 +30,7 @@ export type LoggedInUserRsvp = {
   _count: { answers: number };
 };
 
-export type EventAccessDecision = "granted" | "password" | "private-blocked";
+export type EventAccessDecision = "granted" | "password" | "private-blocked" | "login";
 
 export type EventAccess = {
   sessionUser: SessionUser | null;
@@ -54,12 +54,15 @@ export type ResolveEventAccessOptions = {
 /**
  * Single source of truth for the `/e/[slug]` visibility + password gate.
  *
- * Access is granted to hosts/co-hosts, moderating admins, holders of the
- * signed unlock cookie, valid-token invitees, and the logged-in guest who
- * already has an RSVP on the event. Everyone else is blocked on PRIVATE
- * events (or offered the password form) and on password-protected events.
+ * A visitor without an account may learn that the event exists, but every
+ * detail and every interaction requires a session. Hosts, co-hosts,
+ * moderating admins, holders of the signed unlock cookie, valid-token
+ * invitees, and the logged-in guest who already has an RSVP are granted
+ * once they are signed in. Everyone else is blocked on PRIVATE events
+ * (or offered the password form) and on password-protected events.
  *
  * `decision`:
+ *   - "login"           → no session; show only that the event exists
  *   - "granted"         → render/serve the resource
  *   - "password"        → offer the PasswordGate (a valid access path exists)
  *   - "private-blocked" → PRIVATE with no password path; deny outright
@@ -72,6 +75,18 @@ export async function resolveEventAccess(
   const { token, isPreview = false, admin = false } = opts;
 
   const sessionUser = await getSessionUser();
+  if (!sessionUser) {
+    return {
+      sessionUser: null,
+      isHost: false,
+      isUnlocked: false,
+      hasValidToken: false,
+      isLoggedInGuest: false,
+      loggedInUserRsvp: null,
+      decision: "login",
+    };
+  }
+
   const isHostOwner = sessionUser?.id === event.hostId;
   const isCohost = event.coHosts.some((ch) => ch.userId === sessionUser?.id);
   const isAdminModerating = sessionUser?.role === "ADMIN" && admin;

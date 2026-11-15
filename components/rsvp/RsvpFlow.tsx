@@ -2,8 +2,8 @@
 
 import { useTranslations, useLocale } from "next-intl";
 
-import { useState, useTransition } from "react";
-import { addRSVP, updateRSVP, updateRsvpAsHost } from "@/app/actions/event";
+import { useEffect, useState, useTransition } from "react";
+import { addRSVP, lookupDepartmentQuota, updateRSVP, updateRsvpAsHost } from "@/app/actions/event";
 import type { ResolvedTheme } from "@/lib/theme";
 import { Check } from "lucide-react";
 import { EventAtmosphere } from "@/components/event/EventAtmosphere";
@@ -15,11 +15,13 @@ import {
   type RsvpResponseStatus,
 } from "./status";
 import { useCaptcha } from "@/components/ui/CaptchaProvider";
-import { formatClp, parseFeeTiers, partyFeeRecord, resolveFeeChoice } from "@/lib/fees";
+import { formatClp, parseFeeTiers, parseStoredFeeCounts, storedFeeSummary } from "@/lib/fees";
+import { departmentGuestLimit } from "@/lib/department-limit";
 
 type SessionUser = {
   email: string;
   name: string | null;
+  unitNumber?: string | null;
   avatarUrl: string | null;
   role: "GUEST" | "HOST" | "ADMIN";
 };
@@ -63,6 +65,8 @@ type EventData = {
   questionnaireEnabled: boolean;
   rsvpFields: RsvpField[];
   feeTiers?: unknown;
+  communityNoticeEnabled?: boolean;
+  communityNotice?: string | null;
   polls?: { id: string; question: string }[];
   potluckItems?: { id: string; label: string }[];
 };
@@ -71,11 +75,13 @@ type ExistingRsvp = {
   id: string;
   editToken: string;
   guestName: string;
+  unitNumber?: string | null;
   status: "GOING" | "MAYBE" | "NO";
   plusOneCount: number;
   note: string | null;
   plusOneGuests: { name: string; order: number; feeLabel?: string | null }[];
   feeLabel?: string | null;
+  feeCounts?: unknown;
   answers: { rsvpFieldId: string; value: string }[];
   /** Whether the RSVP row has an email or phone; the contact itself stays server-side. */
   hasContact: boolean;
@@ -89,6 +95,8 @@ export function RsvpFlow({
   initialStatus,
   existingRsvp,
   returnPath,
+  sessionUser = null,
+  departmentQuota,
   channelConfig = { email: true, sms: true },
   organizerOverride = false,
   readOnlyReason,
@@ -100,6 +108,7 @@ export function RsvpFlow({
   existingRsvp?: ExistingRsvp;
   returnPath?: string;
   sessionUser?: SessionUser | null;
+  departmentQuota?: { limit: number; used: number };
   channelConfig?: { email: boolean; sms: boolean };
   organizerOverride?: boolean;
   readOnlyReason?: string;
@@ -121,17 +130,27 @@ export function RsvpFlow({
   const [status, setStatus] = useState<RsvpResponseStatus>(
     initialStatus ?? existingRsvp?.status ?? "GOING"
   );
-  const [name, setName] = useState(existingRsvp?.guestName ?? "");
-  const [email, setEmail] = useState("");
+  const accountName = sessionUser?.name?.trim() ?? "";
+  const accountEmail = sessionUser?.email?.trim() ?? "";
+  const accountUnit =
+    sessionUser?.unitNumber && /^\d{3,4}$/.test(sessionUser.unitNumber)
+      ? sessionUser.unitNumber
+      : "";
+  const feeTiers = parseFeeTiers(event.feeTiers);
+  const [name, setName] = useState(existingRsvp?.guestName || accountName);
+  const [unitNumber, setUnitNumber] = useState(existingRsvp?.unitNumber || accountUnit);
+  const [email, setEmail] = useState(accountEmail);
   const [phone, setPhone] = useState("");
-  const [note, setNote] = useState(existingRsvp?.note ?? "");
-  const savedPlusOnes = existingRsvp?.plusOneGuests.slice().sort((a, b) => a.order - b.order) ?? [];
-  const [plusOneNames, setPlusOneNames] = useState<string[]>(
-    savedPlusOnes.map((guest) => guest.name)
-  );
-  const [ownFee, setOwnFee] = useState(existingRsvp?.feeLabel ?? "");
-  const [plusOneFees, setPlusOneFees] = useState<string[]>(
-    savedPlusOnes.map((guest) => guest.feeLabel ?? "")
+  const [plusOneNames, setPlusOneNames] = useState<string[]>([]);
+  const [feeCounts, setFeeCounts] = useState<Record<string, number>>(() => {
+    const initial = Object.fromEntries(feeTiers.map((tier) => [tier.label, 0]));
+    for (const row of parseStoredFeeCounts(existingRsvp?.feeCounts)) {
+      if (row.label in initial) initial[row.label] = row.count;
+    }
+    return initial;
+  });
+  const [quota, setQuota] = useState(
+    departmentQuota ?? { limit: departmentGuestLimit(event), used: 0 }
   );
   const [answers, setAnswers] = useState<Record<string, string>>(
     existingRsvp
@@ -157,21 +176,40 @@ export function RsvpFlow({
   const hasQuestionnaire = status !== "NO" && event.rsvpFields.length > 0;
   const maxStep = hasQuestionnaire ? 2 : 1;
 
-  const feeTiers = parseFeeTiers(event.feeTiers);
   const feesApply = feeTiers.length > 0 && status === "GOING";
-  const plusOneCount = status === "GOING" ? plusOneNames.length : 0;
-  const chosenFees = feesApply
-    ? [ownFee, ...plusOneNames.map((_, index) => plusOneFees[index] ?? "")].map((label) =>
-        resolveFeeChoice(feeTiers, label)
-      )
-    : [];
-  const feeRecord = partyFeeRecord(chosenFees.flatMap((choice) => (choice ? [choice] : [])));
-  const plusOneGuestNames =
-    status === "GOING"
-      ? plusOneNames.map(
-          (n, i) => n.trim() || translate("unnamedGuest", { number: i + 1, name: name.trim() })
-        )
-      : [];
+  const remaining = Math.max(0, quota.limit - quota.used);
+  const clampedFeeCounts = (() => {
+    const next = { ...feeCounts };
+    let used = 0;
+    for (const tier of feeTiers) {
+      const room = Math.max(0, remaining - used);
+      const count = Math.min(next[tier.label] ?? 0, room);
+      next[tier.label] = count;
+      used += count;
+    }
+    return next;
+  })();
+  const feeHeadcount = feeTiers.reduce((sum, tier) => sum + (clampedFeeCounts[tier.label] ?? 0), 0);
+  const plainHeadcount = 1 + plusOneNames.length;
+  const headcount = feesApply ? feeHeadcount : plainHeadcount;
+  const plusOneCount = status === "GOING" ? Math.max(0, headcount - 1) : 0;
+  const feeCountList = feeTiers.map((tier) => ({
+    label: tier.label,
+    count: clampedFeeCounts[tier.label] ?? 0,
+    amount: tier.amount,
+  }));
+  const feeRecord = storedFeeSummary(feeCountList.filter((row) => row.count > 0));
+
+  useEffect(() => {
+    if (!/^\d{3,4}$/.test(unitNumber)) return;
+    let cancelled = false;
+    lookupDepartmentQuota(event.id, unitNumber, existingRsvp?.id).then((result) => {
+      if (!cancelled && result) setQuota(result);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [event.id, existingRsvp?.id, unitNumber]);
 
   const setAnswerValue = (fieldId: string, value: string) => {
     setAnswers((prev) => ({ ...prev, [fieldId]: value }));
@@ -186,12 +224,9 @@ export function RsvpFlow({
 
   const requiredUnanswered = event.rsvpFields.filter((f) => f.required && !answers[f.id]?.trim());
 
-  const canProceedStep1 =
-    name.trim().length > 0 &&
-    (status !== "GOING" ||
-      !event.plusOneNamesRequired ||
-      plusOneNames.every((n) => n.trim().length > 0)) &&
-    (!feesApply || chosenFees.every((choice) => choice !== null));
+  const unitIsValid = /^\d{3,4}$/.test(unitNumber);
+  const partyFits = status !== "GOING" || (headcount >= 1 && headcount <= remaining);
+  const canProceedStep1 = name.trim().length > 0 && unitIsValid && partyFits;
 
   const handleContinue = () => {
     if (step < maxStep) {
@@ -208,12 +243,10 @@ export function RsvpFlow({
         if (isEdit && existingRsvp) {
           const input = {
             guestName: name.trim(),
+            unitNumber,
             status,
             plusOneCount,
-            plusOneGuestNames,
-            feeLabel: feesApply ? ownFee : null,
-            plusOneFees: feesApply ? plusOneNames.map((_, index) => plusOneFees[index] ?? "") : [],
-            note: note.trim() || undefined,
+            feeCounts: feesApply ? feeCountList : undefined,
             answers,
           };
           const result = await runWithCaptcha("rsvp_edit", (token) =>
@@ -231,16 +264,12 @@ export function RsvpFlow({
               {
                 eventId: event.id,
                 guestName: name.trim(),
+                unitNumber,
                 guestEmail: email.trim() || undefined,
                 guestPhone: phone.trim() || undefined,
                 status,
                 plusOneCount,
-                plusOneGuestNames,
-                feeLabel: feesApply ? ownFee : null,
-                plusOneFees: feesApply
-                  ? plusOneNames.map((_, index) => plusOneFees[index] ?? "")
-                  : [],
-                note: note.trim() || undefined,
+                feeCounts: feesApply ? feeCountList : undefined,
                 answers,
               },
               token
@@ -315,8 +344,10 @@ export function RsvpFlow({
             style={{
               marginTop: "20px",
               padding: "16px",
-              background: t.inputBg,
-              border: `1px solid ${t.inputBorder}`,
+              background: "rgba(22, 20, 18, 0.78)",
+              backdropFilter: "blur(18px) saturate(1.4)",
+              WebkitBackdropFilter: "blur(18px) saturate(1.4)",
+              border: "1px solid rgba(255, 255, 255, 0.22)",
               borderRadius: "12px",
             }}
           >
@@ -663,8 +694,10 @@ export function RsvpFlow({
     inp: {
       width: "100%",
       padding: "13px 16px",
-      background: t.inputBg,
-      border: `1px solid ${t.inputBorder}`,
+      background: "rgba(22, 20, 18, 0.78)",
+      backdropFilter: "blur(18px) saturate(1.4)",
+      WebkitBackdropFilter: "blur(18px) saturate(1.4)",
+      border: "1px solid rgba(255, 255, 255, 0.22)",
       borderRadius: "12px",
       color: t.textPrimary,
       fontFamily: "inherit",
@@ -762,6 +795,25 @@ export function RsvpFlow({
         </div>
 
         <div style={S.body}>
+          {event.communityNoticeEnabled && event.communityNotice?.trim() && (
+            <div
+              style={{
+                marginBottom: "20px",
+                padding: "14px 16px",
+                borderRadius: "14px",
+                background: "rgba(22, 20, 18, 0.78)",
+                backdropFilter: "blur(18px) saturate(1.4)",
+                WebkitBackdropFilter: "blur(18px) saturate(1.4)",
+                border: "1px solid rgba(243, 196, 182, 0.45)",
+                color: t.textPrimary,
+                fontSize: "14px",
+                lineHeight: 1.55,
+                whiteSpace: "pre-wrap",
+              }}
+            >
+              {event.communityNotice.trim()}
+            </div>
+          )}
           {/* Status buttons */}
           <div style={{ ...S.group }}>
             <div style={{ display: "flex", gap: "10px" }}>
@@ -779,100 +831,111 @@ export function RsvpFlow({
             </div>
           </div>
 
-          {/* RSVP as */}
-          <div style={S.group}>
-            <div style={S.label}>{translate("rsvpAs")}</div>
-            <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
-              <input
-                style={S.inp}
-                placeholder={translate("nameRequired")}
-                aria-label={translate("nameRequired")}
-                maxLength={100}
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-              />
-              {!isEdit && (
-                <>
-                  {channelConfig.email && (
-                    <input
-                      style={S.inp}
-                      type="email"
-                      placeholder={translate("emailOptionalUpdates")}
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                    />
-                  )}
-                  {channelConfig.sms && (
-                    <input
-                      style={S.inp}
-                      type="tel"
-                      placeholder={translate("phoneOptionalSmsUpdates")}
-                      value={phone}
-                      onChange={(e) => setPhone(e.target.value)}
-                    />
-                  )}
-                </>
-              )}
-            </div>
-          </div>
-
-          {/* Attendee Count dropdown — only for GOING */}
-          {event.plusOneAllowed && event.plusOneMax > 0 && status === "GOING" && (
+          {(!accountName || !accountUnit || (!isEdit && !accountEmail)) && (
             <div style={S.group}>
-              <div style={S.label}>{translate("attendeeCount")}</div>
-              <select
-                style={{ ...S.inp, cursor: "pointer" }}
-                value={plusOneNames.length + 1}
-                onChange={(e) => {
-                  const val = parseInt(e.target.value, 10);
-                  const count = val - 1;
-                  setPlusOneNames((prev) => {
-                    if (prev.length === count) return prev;
-                    if (prev.length < count) {
-                      return [...prev, ...Array(count - prev.length).fill("")];
-                    } else {
-                      return prev.slice(0, count);
-                    }
-                  });
-                  setPlusOneFees((prev) => {
-                    if (prev.length === count) return prev;
-                    if (prev.length < count) {
-                      return [...prev, ...Array(count - prev.length).fill("")];
-                    }
-                    return prev.slice(0, count);
-                  });
-                }}
-              >
-                {Array.from({ length: event.plusOneMax + 1 }, (_, i) => (
-                  <option key={i + 1} value={i + 1}>
-                    {translate("partySize", { count: i + 1 })}
-                  </option>
-                ))}
-              </select>
+              <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
+                {!accountName && (
+                  <input
+                    style={S.inp}
+                    placeholder={translate("nameRequired")}
+                    aria-label={translate("nameRequired")}
+                    maxLength={100}
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                  />
+                )}
+                {!accountUnit && (
+                  <>
+                    <input
+                      style={S.inp}
+                      inputMode="numeric"
+                      autoComplete="off"
+                      maxLength={4}
+                      placeholder="Número de departamento"
+                      aria-label="Número de departamento"
+                      value={unitNumber}
+                      onChange={(e) => setUnitNumber(e.target.value.replace(/\D/g, "").slice(0, 4))}
+                    />
+                    <span style={{ fontSize: "12px", color: t.textMuted }}>
+                      Solo 3 o 4 dígitos, sin letras. Por ejemplo, 305 o 1517.
+                      {unitNumber.length > 0 && !unitIsValid ? " Faltan dígitos." : ""}
+                    </span>
+                  </>
+                )}
+                {!isEdit && !accountEmail && (
+                  <>
+                    {channelConfig.email && (
+                      <input
+                        style={S.inp}
+                        type="email"
+                        placeholder={translate("emailOptionalUpdates")}
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                      />
+                    )}
+                    {channelConfig.sms && (
+                      <input
+                        style={S.inp}
+                        type="tel"
+                        placeholder={translate("phoneOptionalSmsUpdates")}
+                        value={phone}
+                        onChange={(e) => setPhone(e.target.value)}
+                      />
+                    )}
+                  </>
+                )}
+              </div>
             </div>
           )}
 
-          {feesApply && (
+          {status === "GOING" && remaining < 1 && (
+            <p style={{ color: "#f3c4b6", fontSize: "14px", lineHeight: 1.5, margin: "0 0 16px" }}>
+              {translate("departmentFull")}
+            </p>
+          )}
+
+          {status === "GOING" && remaining > 0 && feesApply && (
             <div style={S.group}>
-              <div style={S.label}>{translate("eachPersonFee")}</div>
-              <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
-                <label style={{ fontSize: "13px", color: t.textSecondary }}>
-                  {translate("yourFee")}
-                  <select
-                    style={{ ...S.inp, cursor: "pointer", marginTop: "6px" }}
-                    value={ownFee}
-                    onChange={(e) => setOwnFee(e.target.value)}
-                  >
-                    <option value="">{translate("chooseFee")}</option>
-                    {feeTiers.map((tier) => (
-                      <option key={tier.label} value={tier.label}>
-                        {tier.label} · {formatClp(tier.amount)}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                {feeRecord && chosenFees.every((choice) => choice !== null) && (
-                  <p style={{ fontSize: "13px", fontWeight: 700, margin: "4px 0 0" }}>
+              <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+                {feeTiers.map((tier) => {
+                  const others = feeHeadcount - (clampedFeeCounts[tier.label] ?? 0);
+                  const max = Math.max(0, remaining - others);
+                  return (
+                    <label key={tier.label} style={{ fontSize: "14px", color: t.textPrimary }}>
+                      <span style={{ display: "block", marginBottom: "8px", fontWeight: 700 }}>
+                        {translate("feeHeadcount", { name: tier.label })}
+                        <span style={{ fontWeight: 500, color: t.textMuted }}>
+                          {" "}
+                          · {formatClp(tier.amount)}
+                        </span>
+                      </span>
+                      <select
+                        style={{ ...S.inp, cursor: "pointer" }}
+                        aria-label={translate("feeHeadcount", { name: tier.label })}
+                        value={clampedFeeCounts[tier.label] ?? 0}
+                        onChange={(e) =>
+                          setFeeCounts((current) => ({
+                            ...current,
+                            [tier.label]: Number(e.target.value),
+                          }))
+                        }
+                      >
+                        {Array.from({ length: max + 1 }, (_, count) => (
+                          <option key={count} value={count}>
+                            {count}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  );
+                })}
+                {feeHeadcount === 0 && (
+                  <p style={{ fontSize: "12px", color: t.textMuted, margin: 0 }}>
+                    {translate("pickAtLeastOne")}
+                  </p>
+                )}
+                {feeRecord && (
+                  <p style={{ fontSize: "13px", fontWeight: 700, margin: 0 }}>
                     {translate("accountTotal", { total: formatClp(feeRecord.total) })}
                   </p>
                 )}
@@ -880,79 +943,29 @@ export function RsvpFlow({
             </div>
           )}
 
-          {/* Plus One Names Inputs */}
-          {event.plusOneAllowed &&
-            event.plusOneMax > 0 &&
-            status === "GOING" &&
-            plusOneNames.length > 0 && (
+          {status === "GOING" &&
+            remaining > 0 &&
+            !feesApply &&
+            event.plusOneAllowed &&
+            event.plusOneMax > 0 && (
               <div style={S.group}>
-                <div style={S.label}>
-                  {translate("plusOneNames")}{" "}
-                  {event.plusOneNamesRequired ? (
-                    <span style={{ color: "#ef4444", fontSize: "11px", textTransform: "none" }}>
-                      {translate("required")}
-                    </span>
-                  ) : (
-                    <span style={{ color: t.textMuted, fontSize: "11px", textTransform: "none" }}>
-                      {translate("optional")}
-                    </span>
-                  )}
-                </div>
-                <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
-                  {plusOneNames.map((n, i) => (
-                    <div key={i} style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
-                      <input
-                        style={S.inp}
-                        placeholder={translate("plusOnePlaceholder", {
-                          number: i + 1,
-                          required: event.plusOneNamesRequired ? "yes" : "no",
-                        })}
-                        value={n}
-                        onChange={(e) => {
-                          const next = [...plusOneNames];
-                          next[i] = e.target.value;
-                          setPlusOneNames(next);
-                        }}
-                      />
-                      {feesApply && (
-                        <select
-                          style={{ ...S.inp, cursor: "pointer" }}
-                          value={plusOneFees[i] ?? ""}
-                          aria-label={translate("chooseFee")}
-                          onChange={(e) => {
-                            const next = [...plusOneFees];
-                            next[i] = e.target.value;
-                            setPlusOneFees(next);
-                          }}
-                        >
-                          <option value="">{translate("chooseFee")}</option>
-                          {feeTiers.map((tier) => (
-                            <option key={tier.label} value={tier.label}>
-                              {tier.label} · {formatClp(tier.amount)}
-                            </option>
-                          ))}
-                        </select>
-                      )}
-                    </div>
+                <div style={S.label}>{translate("attendeeCount")}</div>
+                <select
+                  style={{ ...S.inp, cursor: "pointer" }}
+                  value={Math.min(plainHeadcount, remaining)}
+                  onChange={(e) => {
+                    const count = Math.max(0, parseInt(e.target.value, 10) - 1);
+                    setPlusOneNames(Array.from({ length: count }, () => ""));
+                  }}
+                >
+                  {Array.from({ length: remaining }, (_, index) => (
+                    <option key={index + 1} value={index + 1}>
+                      {translate("partySize", { count: index + 1 })}
+                    </option>
                   ))}
-                </div>
-                <p style={{ fontSize: "12px", color: t.textMuted, margin: "8px 0 0" }}>
-                  {translate("notePlusOneNamesPublic")}
-                </p>
+                </select>
               </div>
             )}
-
-          {/* Note */}
-          <div style={S.group}>
-            <div style={S.label}>{translate("messageOptionalPublic")}</div>
-            <textarea
-              style={{ ...S.inp, resize: "none" } as React.CSSProperties}
-              rows={3}
-              placeholder={translate("leaveNote")}
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-            />
-          </div>
 
           {error && (
             <p style={{ color: "#f87171", fontSize: "13px", marginBottom: "16px" }}>{error}</p>

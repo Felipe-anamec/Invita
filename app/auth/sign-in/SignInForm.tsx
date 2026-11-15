@@ -31,15 +31,20 @@ export default function SignInForm({
 }) {
   const [identifier, setIdentifier] = useState("");
   const [submitted, setSubmitted] = useState(false);
+  const [missingAccount, setMissingAccount] = useState(false);
   const [authFailed, setAuthFailed] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const { runWithCaptcha } = useCaptcha();
+  const registerHref = identifier.includes("@")
+    ? `/auth/register?email=${encodeURIComponent(identifier.trim())}`
+    : "/auth/register";
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
     setAuthFailed(false);
+    setMissingAccount(false);
     setLoading(true);
 
     let result;
@@ -54,7 +59,9 @@ export default function SignInForm({
     }
 
     setLoading(false);
-    if (result.error === "auth_failed") {
+    if (result.error === "account_missing") {
+      setMissingAccount(true);
+    } else if (result.error === "auth_failed") {
       setAuthFailed(true);
     } else if (result.success) {
       setSubmitted(true);
@@ -99,6 +106,32 @@ export default function SignInForm({
               </Link>
             </div>
           </>
+        ) : missingAccount ? (
+          <>
+            <h2 className={styles.title}>
+              Te estamos <span className={styles.serif}>esperando</span>
+            </h2>
+            <p className={styles.note}>
+              Detectamos que aún no te has unido a Invita. Para participar de nuestros eventos debes
+              crear tu cuenta «
+              <Link href={registerHref} className={styles.here}>
+                aquí
+              </Link>
+              ».
+            </p>
+            <Link href={registerHref} className={styles.submit}>
+              Crear tu cuenta
+            </Link>
+            <div className={styles.footer}>
+              <button
+                type="button"
+                onClick={() => setMissingAccount(false)}
+                className={styles.link}
+              >
+                Usar otro correo
+              </button>
+            </div>
+          </>
         ) : authFailed ? (
           <>
             <div className={styles.pill}>
@@ -125,10 +158,6 @@ export default function SignInForm({
           </>
         ) : (
           <form onSubmit={handleSubmit}>
-            <div className={styles.pill}>
-              <span aria-hidden>✨</span>
-              <span>Acceso directo sin contraseñas</span>
-            </div>
             <h1 className={styles.title}>
               Te damos la <span className={styles.serif}>bienvenida</span>
             </h1>

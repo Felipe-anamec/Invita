@@ -20,7 +20,9 @@ import bcrypt from "bcryptjs";
 import { getSession } from "@/lib/session";
 import { assertHostOrCohost } from "./shared";
 import { assertCaptcha } from "@/lib/captcha";
-import { parseFeeTiers, resolveFeeChoice, type FeeTier } from "@/lib/fees";
+import { buildFeeCounts, parseFeeTiers, resolveFeeChoice, type FeeTier } from "@/lib/fees";
+import { departmentGuestLimit } from "@/lib/department-limit";
+import { countDepartmentSeats } from "@/lib/unit-quota";
 
 export async function verifyEventPassword(
   slug: string,
@@ -75,6 +77,7 @@ async function rsvpValidationError(issues: { path: PropertyKey[] }[]): Promise<s
   const fields = new Set(issues.flatMap((i) => i.path.map(String)));
   if (fields.has("guestEmail")) return eventActionMessage("invalidEmail");
   if (fields.has("guestPhone")) return eventActionMessage("invalidPhone");
+  if (fields.has("unitNumber")) return eventActionMessage("invalidUnit");
   if (fields.has("answers")) return eventActionMessage("answerTooLong");
   return eventActionMessage("invalidRsvp");
 }
@@ -137,6 +140,57 @@ function resolvePartyFees(
     others.push(choice);
   }
   return { ok: true, own, others };
+}
+
+function partyForSubmission(
+  event: { plusOneAllowed?: boolean; plusOneMax?: number | null; feeTiers?: unknown },
+  status: string,
+  requestedPlusOnes: number,
+  feeLabel: string | null | undefined,
+  plusOneFees: string[] | undefined,
+  feeCounts: { label: string; count: number }[] | undefined
+) {
+  const tiers = parseFeeTiers(event.feeTiers);
+  if (status === "GOING" && feeCounts && feeCounts.length > 0 && tiers.length > 0) {
+    const built = buildFeeCounts(tiers, feeCounts);
+    if (!built.ok) return { ok: false as const };
+    const plusOneCount = allowedPlusOnes(event, built.plusOneCount);
+    if (plusOneCount !== built.plusOneCount) return { ok: false as const };
+    return {
+      ok: true as const,
+      plusOneCount,
+      feeLabel: built.summary,
+      feeAmount: built.total,
+      feeCounts: built.counts,
+      others: built.others,
+      namedGuests: false,
+    };
+  }
+  const plusOneCount = allowedPlusOnes(event, requestedPlusOnes);
+  const partyFees = resolvePartyFees(event.feeTiers, status, plusOneCount, feeLabel, plusOneFees);
+  if (!partyFees.ok) return { ok: false as const };
+  return {
+    ok: true as const,
+    plusOneCount,
+    feeLabel: partyFees.own?.label ?? null,
+    feeAmount: partyFees.own?.amount ?? null,
+    feeCounts: null as null,
+    others: partyFees.others,
+    namedGuests: true,
+  };
+}
+
+async function departmentIsFull(
+  event: { plusOneAllowed?: boolean | null; plusOneMax?: number | null },
+  eventId: string,
+  unitNumber: string,
+  status: string,
+  plusOneCount: number,
+  excludeRsvpId?: string
+) {
+  if (status !== "GOING") return false;
+  const used = await countDepartmentSeats(eventId, unitNumber, excludeRsvpId);
+  return used + 1 + plusOneCount > departmentGuestLimit(event);
 }
 
 function allowedPlusOnes(
@@ -203,6 +257,21 @@ function sendRsvpConfirmations(
   );
 }
 
+export async function lookupDepartmentQuota(
+  eventId: string,
+  unitNumber: string,
+  excludeRsvpId?: string
+) {
+  if (!/^\d{3,4}$/.test(unitNumber)) return null;
+  const event = await db.event.findUnique({
+    where: { id: eventId },
+    select: { plusOneAllowed: true, plusOneMax: true, status: true },
+  });
+  if (!event || event.status === "DELETED" || event.status === "CANCELLED") return null;
+  const used = await countDepartmentSeats(eventId, unitNumber, excludeRsvpId);
+  return { limit: departmentGuestLimit(event), used };
+}
+
 export async function addRSVP(rawInput: unknown, captchaToken?: string | null) {
   const parsed = AddRsvpSchema.safeParse(rawInput);
   if (!parsed.success) {
@@ -210,6 +279,10 @@ export async function addRSVP(rawInput: unknown, captchaToken?: string | null) {
   }
   const data = parsed.data;
   await assertCaptcha("rsvp_create", captchaToken);
+  const session = await getSession();
+  if (!session?.userId) {
+    return { success: false, error: await eventActionMessage("unauthorized") };
+  }
 
   // SEC-23: addRSVP is callable by anyone on PUBLIC/UNLISTED events, upserts a
   // User from the supplied address, and fans out a confirmation email/SMS to
@@ -256,34 +329,58 @@ export async function addRSVP(rawInput: unknown, captchaToken?: string | null) {
     },
   });
   if (!event) return { success: false, error: await eventActionMessage("eventNotFound") };
-  const plusOneCount = allowedPlusOnes(event, data.plusOneCount);
-  const partyFees = resolvePartyFees(
-    event.feeTiers,
+  const party = partyForSubmission(
+    event,
     data.status,
-    plusOneCount,
+    data.plusOneCount,
     data.feeLabel,
-    data.plusOneFees
+    data.plusOneFees,
+    data.feeCounts
   );
-  if (!partyFees.ok) return { success: false, error: await eventActionMessage("feeRequired") };
+  if (!party.ok) return { success: false, error: await eventActionMessage("feeRequired") };
+  const plusOneCount = party.plusOneCount;
   if (event.startAt <= new Date()) {
     return { success: false, error: await eventActionMessage("eventStarted") };
   }
   if (event.rsvpDeadline && event.rsvpDeadline < new Date())
     return { success: false, error: await eventActionMessage("deadlinePassed") };
 
+  let guestName = data.guestName;
+  let guestEmail = data.guestEmail;
+  let unitNumber = data.unitNumber;
   let userId: string | undefined;
   let recipientLocale = resolveLocale(undefined);
-  if (data.guestEmail) {
+  if (session.userId) {
+    const account = await db.user.findUnique({
+      where: { id: session.userId },
+      select: { name: true, email: true, unitNumber: true, preferredLocale: true },
+    });
+    if (account) {
+      userId = session.userId;
+      if (account.name?.trim()) guestName = account.name.trim();
+      if (account.email) guestEmail = account.email;
+      recipientLocale = resolveLocale(account.preferredLocale);
+      if (account.unitNumber && /^\d{3,4}$/.test(account.unitNumber)) {
+        unitNumber = account.unitNumber;
+      } else {
+        await db.user.update({ where: { id: session.userId }, data: { unitNumber } });
+      }
+    }
+  }
+  if (!userId && data.guestEmail) {
     const normalizedEmail = data.guestEmail.toLowerCase().trim();
     const guestUser = await db.user.upsert({
       where: { email: normalizedEmail },
-      create: { email: normalizedEmail, name: data.guestName },
+      create: { email: normalizedEmail, name: data.guestName, unitNumber },
       update: {},
-      select: { id: true, preferredLocale: true },
+      select: { id: true, preferredLocale: true, unitNumber: true },
     });
+    if (!guestUser.unitNumber) {
+      await db.user.update({ where: { id: guestUser.id }, data: { unitNumber } });
+    }
     userId = guestUser.id;
     recipientLocale = resolveLocale(guestUser.preferredLocale);
-  } else if (data.guestPhone) {
+  } else if (!userId && data.guestPhone) {
     const phone = data.guestPhone.trim().replace(/[\s\-().]/g, "");
     const guestUser = await db.user.upsert({
       where: { phone },
@@ -311,52 +408,56 @@ export async function addRSVP(rawInput: unknown, captchaToken?: string | null) {
       const goingCount = await db.rSVP.count({
         where: { eventId: data.eventId, status: "GOING", approved: true },
       });
-      if (goingCount >= event.capacity) return { atCapacity: true as const };
+      if (goingCount >= event.capacity)
+        return { atCapacity: true as const, unitFull: false as const };
+    }
+    if (
+      await departmentIsFull(
+        event,
+        data.eventId,
+        unitNumber,
+        data.status,
+        plusOneCount,
+        existingInvited?.id
+      )
+    ) {
+      return { atCapacity: false as const, unitFull: true as const };
     }
 
-    let rsvp;
-    if (existingInvited) {
-      rsvp = await db.rSVP.update({
-        where: { id: existingInvited.id },
-        data: {
-          guestName: data.guestName,
-          status: data.status,
-          plusOneCount,
-          feeLabel: partyFees.own?.label ?? null,
-          feeAmount: partyFees.own?.amount ?? null,
-          note: data.note || null,
-          approved: !event.approvalRequired,
-          responded: true,
-        },
-      });
-    } else {
-      rsvp = await db.rSVP.create({
-        data: {
-          eventId: data.eventId,
-          guestName: data.guestName,
-          guestEmail: data.guestEmail,
-          guestPhone: data.guestPhone,
-          status: data.status,
-          plusOneCount,
-          feeLabel: partyFees.own?.label ?? null,
-          feeAmount: partyFees.own?.amount ?? null,
-          note: data.note || null,
-          approved: !event.approvalRequired,
-          responded: true,
-          userId,
-        },
-      });
-    }
-    return { atCapacity: false as const, rsvp };
+    const rsvpData = {
+      guestName,
+      unitNumber,
+      status: data.status,
+      plusOneCount,
+      feeLabel: party.feeLabel,
+      feeAmount: party.feeAmount,
+      feeCounts: party.feeCounts ?? [],
+      note: data.note || null,
+      approved: !event.approvalRequired,
+      responded: true,
+    };
+    const rsvp = existingInvited
+      ? await db.rSVP.update({ where: { id: existingInvited.id }, data: rsvpData })
+      : await db.rSVP.create({
+          data: {
+            ...rsvpData,
+            eventId: data.eventId,
+            guestEmail,
+            guestPhone: data.guestPhone,
+            userId,
+          },
+        });
+    return { atCapacity: false as const, unitFull: false as const, rsvp };
   });
 
   if (locked.atCapacity) return { success: false, error: await eventActionMessage("atCapacity") };
+  if (locked.unitFull) return { success: false, error: await eventActionMessage("unitQuota") };
   const rsvp = locked.rsvp;
 
   await linkUnlinkedInvitation(
     data.eventId,
     rsvp.id,
-    data.guestEmail || undefined,
+    guestEmail || undefined,
     data.guestPhone || undefined
   );
 
@@ -371,7 +472,12 @@ export async function addRSVP(rawInput: unknown, captchaToken?: string | null) {
     });
   }
 
-  if (plusOneCount > 0 && data.plusOneGuestNames && data.plusOneGuestNames.length > 0) {
+  if (
+    party.namedGuests &&
+    plusOneCount > 0 &&
+    data.plusOneGuestNames &&
+    data.plusOneGuestNames.length > 0
+  ) {
     await db.plusOneGuest.createMany({
       data: data.plusOneGuestNames.slice(0, plusOneCount).flatMap((name, order) => {
         const trimmed = name.trim();
@@ -381,8 +487,8 @@ export async function addRSVP(rawInput: unknown, captchaToken?: string | null) {
             rsvpId: rsvp.id,
             name: trimmed,
             order,
-            feeLabel: partyFees.others[order]?.label ?? null,
-            feeAmount: partyFees.others[order]?.amount ?? null,
+            feeLabel: party.others[order]?.label ?? null,
+            feeAmount: party.others[order]?.amount ?? null,
           },
         ];
       }),
@@ -393,15 +499,15 @@ export async function addRSVP(rawInput: unknown, captchaToken?: string | null) {
     data.status === "GOING" ? "going" : data.status === "MAYBE" ? "maybe" : "not going";
   const plusStr = plusOneCount > 0 ? ` +${plusOneCount}` : "";
   const detail = data.note?.trim()
-    ? `${data.guestName} is ${statusText}${plusStr}\n${data.note.trim()}`
-    : `${data.guestName} is ${statusText}${plusStr}`;
-  logActivity(data.eventId, "rsvp_new", detail, data.guestName).catch(logSafe("addRSVP"));
+    ? `${guestName} is ${statusText}${plusStr}\n${data.note.trim()}`
+    : `${guestName} is ${statusText}${plusStr}`;
+  logActivity(data.eventId, "rsvp_new", detail, guestName).catch(logSafe("addRSVP"));
 
   sendRsvpConfirmations(
     rsvp.id,
     {
       locale: recipientLocale,
-      guestName: data.guestName,
+      guestName,
       eventTitle: event.title,
       eventSlug: event.slug,
       eventId: event.id,
@@ -423,7 +529,7 @@ export async function addRSVP(rawInput: unknown, captchaToken?: string | null) {
   sendHostRsvpAlerts(
     event,
     {
-      guestName: data.guestName,
+      guestName,
       status: data.status,
       plusOneCount,
       note: data.note || null,
@@ -450,6 +556,10 @@ export async function updateRSVP(
   }
   const data = parsed.data;
   await assertCaptcha("rsvp_edit", captchaToken);
+  const session = await getSession();
+  if (!session?.userId) {
+    return { success: false, error: await eventActionMessage("unauthorized") };
+  }
   const rsvp = await db.rSVP.findUnique({
     where: { editToken },
     include: {
@@ -500,22 +610,53 @@ export async function updateRSVP(
   // Only a transition *into* GOING consumes a new seat; note edits or downgrades
   // on an already-GOING RSVP must not be blocked by the capacity gate.
   const transitioningToGoing = data.status === "GOING" && rsvp.status !== "GOING";
-  const plusOneCount = allowedPlusOnes(rsvp.event, data.plusOneCount);
-  const partyFees = resolvePartyFees(
-    rsvp.event.feeTiers,
+  if (rsvp.userId && rsvp.userId !== session.userId) {
+    return { success: false, error: await eventActionMessage("unauthorized") };
+  }
+  let unitNumber = data.unitNumber;
+  if (rsvp.userId === session.userId) {
+    const account = await db.user.findUnique({
+      where: { id: session.userId },
+      select: { unitNumber: true },
+    });
+    if (account?.unitNumber && /^\d{3,4}$/.test(account.unitNumber)) {
+      unitNumber = account.unitNumber;
+    } else {
+      await db.user.update({ where: { id: session.userId }, data: { unitNumber } });
+    }
+  } else if (rsvp.unitNumber && /^\d{3,4}$/.test(rsvp.unitNumber)) {
+    unitNumber = rsvp.unitNumber;
+  }
+  const party = partyForSubmission(
+    rsvp.event,
     data.status,
-    plusOneCount,
+    data.plusOneCount,
     data.feeLabel,
-    data.plusOneFees
+    data.plusOneFees,
+    data.feeCounts
   );
-  if (!partyFees.ok) return { success: false, error: await eventActionMessage("feeRequired") };
+  if (!party.ok) return { success: false, error: await eventActionMessage("feeRequired") };
+  const plusOneCount = party.plusOneCount;
 
   const locked = await withEventCapacityLock(rsvp.eventId, async () => {
     if (rsvp.event.capacity && transitioningToGoing) {
       const goingCount = await db.rSVP.count({
         where: { eventId: rsvp.eventId, status: "GOING", approved: true },
       });
-      if (goingCount >= rsvp.event.capacity) return { atCapacity: true as const };
+      if (goingCount >= rsvp.event.capacity)
+        return { atCapacity: true as const, unitFull: false as const };
+    }
+    if (
+      await departmentIsFull(
+        rsvp.event,
+        rsvp.eventId,
+        unitNumber,
+        data.status,
+        plusOneCount,
+        rsvp.id
+      )
+    ) {
+      return { atCapacity: false as const, unitFull: true as const };
     }
 
     // An invited guest's first answer arrives here, through their edit link.
@@ -535,18 +676,25 @@ export async function updateRSVP(
         where: { editToken },
         data: {
           status: data.status,
+          unitNumber,
           ...(data.guestName !== undefined && { guestName: data.guestName }),
           plusOneCount,
-          feeLabel: partyFees.own?.label ?? null,
-          feeAmount: partyFees.own?.amount ?? null,
+          feeLabel: party.feeLabel,
+          feeAmount: party.feeAmount,
+          feeCounts: party.feeCounts ?? [],
           responded: true,
           ...(data.note !== undefined && { note: data.note || null }),
         },
       });
 
-      if (data.plusOneGuestNames !== undefined) {
+      if (!party.namedGuests || data.plusOneGuestNames !== undefined) {
         await tx.plusOneGuest.deleteMany({ where: { rsvpId: rsvp.id } });
-        if (plusOneCount > 0 && data.plusOneGuestNames.length > 0) {
+        if (
+          party.namedGuests &&
+          plusOneCount > 0 &&
+          data.plusOneGuestNames &&
+          data.plusOneGuestNames.length > 0
+        ) {
           await tx.plusOneGuest.createMany({
             data: data.plusOneGuestNames.slice(0, plusOneCount).flatMap((name, order) => {
               const trimmed = name.trim();
@@ -556,8 +704,8 @@ export async function updateRSVP(
                   rsvpId: rsvp.id,
                   name: trimmed,
                   order,
-                  feeLabel: partyFees.others[order]?.label ?? null,
-                  feeAmount: partyFees.others[order]?.amount ?? null,
+                  feeLabel: party.others[order]?.label ?? null,
+                  feeAmount: party.others[order]?.amount ?? null,
                 },
               ];
             }),
@@ -585,10 +733,11 @@ export async function updateRSVP(
       }
       return claimed;
     });
-    return { atCapacity: false as const, firstResponse };
+    return { atCapacity: false as const, unitFull: false as const, firstResponse };
   });
 
   if (locked.atCapacity) return { success: false, error: await eventActionMessage("atCapacity") };
+  if (locked.unitFull) return { success: false, error: await eventActionMessage("unitQuota") };
 
   // Activity and notifications start only after the save has committed.
   if (data.status === "NO" && rsvp.checkIn) {
@@ -685,32 +834,52 @@ export async function updateRsvpAsHost(
   });
   if (!rsvp) throw new Error(await eventActionMessage("forbidden"));
   await assertHostOrCohost(rsvp.eventId);
-  const plusOneCount = data.status === "GOING" ? allowedPlusOnes(rsvp.event, data.plusOneCount) : 0;
-  const partyFees = resolvePartyFees(
-    rsvp.event.feeTiers,
+  const party = partyForSubmission(
+    rsvp.event,
     data.status,
-    plusOneCount,
+    data.plusOneCount,
     data.feeLabel,
-    data.plusOneFees
+    data.plusOneFees,
+    data.feeCounts
   );
-  if (!partyFees.ok) return { success: false, error: await eventActionMessage("feeRequired") };
+  if (!party.ok) return { success: false, error: await eventActionMessage("feeRequired") };
+  const plusOneCount = party.plusOneCount;
+  if (
+    await departmentIsFull(
+      rsvp.event,
+      rsvp.eventId,
+      data.unitNumber,
+      data.status,
+      plusOneCount,
+      rsvp.id
+    )
+  ) {
+    return { success: false, error: await eventActionMessage("unitQuota") };
+  }
 
   await db.rSVP.update({
     where: { id: rsvp.id },
     data: {
       status: data.status,
+      unitNumber: data.unitNumber,
       ...(data.guestName !== undefined && { guestName: data.guestName }),
       plusOneCount,
-      feeLabel: partyFees.own?.label ?? null,
-      feeAmount: partyFees.own?.amount ?? null,
+      feeLabel: party.feeLabel,
+      feeAmount: party.feeAmount,
+      feeCounts: party.feeCounts ?? [],
       responded: true,
       ...(data.note !== undefined && { note: data.note || null }),
     },
   });
 
-  if (data.plusOneGuestNames !== undefined) {
+  if (!party.namedGuests || data.plusOneGuestNames !== undefined) {
     await db.plusOneGuest.deleteMany({ where: { rsvpId: rsvp.id } });
-    if (plusOneCount > 0 && data.plusOneGuestNames.length > 0) {
+    if (
+      party.namedGuests &&
+      plusOneCount > 0 &&
+      data.plusOneGuestNames &&
+      data.plusOneGuestNames.length > 0
+    ) {
       await db.plusOneGuest.createMany({
         data: data.plusOneGuestNames.slice(0, plusOneCount).flatMap((name, order) => {
           const trimmed = name.trim();
@@ -720,8 +889,8 @@ export async function updateRsvpAsHost(
               rsvpId: rsvp.id,
               name: trimmed,
               order,
-              feeLabel: partyFees.others[order]?.label ?? null,
-              feeAmount: partyFees.others[order]?.amount ?? null,
+              feeLabel: party.others[order]?.label ?? null,
+              feeAmount: party.others[order]?.amount ?? null,
             },
           ];
         }),

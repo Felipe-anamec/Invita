@@ -4,7 +4,6 @@ import { getSession } from "@/lib/session";
 import { assertCaptcha, CaptchaVerificationError } from "@/lib/captcha";
 import { rateLimit } from "@/lib/rateLimit";
 import { getClientIp } from "@/lib/clientIp";
-import { findApprovedGuestByToken } from "@/app/actions/event/shared";
 import { COMMENT_IMAGE_MAX_BYTES } from "@/lib/comment-image";
 import { commentAuthorKey, issueCommentImageGrant } from "@/lib/comment-image-grant";
 
@@ -74,8 +73,6 @@ export async function POST(request: Request) {
       select: { approved: true },
     });
     allowed = rsvp ? rsvp.approved : event.visibility !== "PRIVATE";
-  } else {
-    allowed = Boolean(await findApprovedGuestByToken(guestEditToken, eventId));
   }
   if (!allowed) {
     return NextResponse.json(

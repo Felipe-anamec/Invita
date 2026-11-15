@@ -2,21 +2,21 @@
 
 import { useState, useRef, useTransition } from "react";
 import NextImage from "next/image";
-import {
-  Camera,
-  Image as ImageIcon,
-  Plus,
-  Trash2,
-  X,
-  ExternalLink,
-  ShieldCheck,
-} from "lucide-react";
+import { Camera, Image as ImageIcon, Trash2, X, ShieldCheck } from "lucide-react";
 import type { EventData } from "./types";
 import type { ResolvedTheme } from "@/lib/theme";
-import { compressImage } from "@/lib/client-image";
+import { prepareAlbumImage } from "@/lib/client-image";
 import { addEventPhoto, deleteEventPhoto } from "@/app/actions/event/photos";
+import { addComment } from "@/app/actions/event/comments";
 import { useCaptcha } from "@/components/ui/CaptchaProvider";
 import { CAPTCHA_RESPONSE_FIELD } from "@/lib/captcha-types";
+
+type ThreadComment = {
+  id: string;
+  guestName: string;
+  body: string;
+  createdAt: Date;
+};
 
 type PhotoItem = {
   id: string;
@@ -26,6 +26,7 @@ type PhotoItem = {
   uploaderId: string | null;
   isVenuePhoto: boolean;
   createdAt: Date;
+  comments?: ThreadComment[];
 };
 
 export function EventPhotosBlock({
@@ -35,6 +36,8 @@ export function EventPhotosBlock({
   guestEditToken,
   guestRsvpId,
   theme: t,
+  canComment,
+  authorName,
 }: {
   event: EventData;
   isHost: boolean;
@@ -42,8 +45,20 @@ export function EventPhotosBlock({
   guestEditToken?: string | null;
   guestRsvpId?: string | null;
   theme: ResolvedTheme;
+  canComment: boolean;
+  authorName: string;
 }) {
   const [photos, setPhotos] = useState<PhotoItem[]>((event.photos as PhotoItem[]) || []);
+  const [albumComments, setAlbumComments] = useState<ThreadComment[]>(
+    (event.albumComments ?? []).map((comment) => ({
+      id: comment.id,
+      guestName: comment.guestName,
+      body: comment.body,
+      createdAt: new Date(comment.createdAt),
+    }))
+  );
+  const [albumDraft, setAlbumDraft] = useState("");
+  const [photoDraft, setPhotoDraft] = useState("");
   const [activeTab, setActiveTab] = useState<"all" | "venue" | "community">("all");
   const [isUploading, setIsUploading] = useState(false);
   const [uploadStatus, setUploadStatus] = useState<"idle" | "compressing" | "uploading">("idle");
@@ -57,7 +72,7 @@ export function EventPhotosBlock({
   const { runWithCaptcha } = useCaptcha();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const canUpload = isHost || isApprovedGuest;
+  const canUpload = isHost || (isApprovedGuest && event.guestsCanAddAlbumPhotos);
 
   const venuePhotos = photos.filter((p) => p.isVenuePhoto);
   const communityPhotos = photos.filter((p) => !p.isVenuePhoto);
@@ -82,11 +97,7 @@ export function EventPhotosBlock({
 
     try {
       // Client-side compression
-      const compressed = await compressImage(fileToUpload, {
-        maxWidth: 1600,
-        maxHeight: 1600,
-        quality: 0.82,
-      });
+      const compressed = await prepareAlbumImage(fileToUpload);
 
       setUploadStatus("uploading");
       const form = new FormData();
@@ -121,6 +132,7 @@ export function EventPhotosBlock({
         const newPhoto: PhotoItem = {
           ...result.photo,
           createdAt: new Date(result.photo.createdAt),
+          comments: [],
         };
         setPhotos((prev) => [newPhoto, ...prev]);
         setShowUploadModal(false);
@@ -138,6 +150,59 @@ export function EventPhotosBlock({
       setIsUploading(false);
       setUploadStatus("idle");
     }
+  };
+
+  const publishComment = async (scope: "album" | "photo", body: string, photoId?: string) => {
+    const text = body.trim();
+    if (!text) return null;
+    const result = await runWithCaptcha("comment", (token) =>
+      addComment(
+        {
+          eventId: event.id,
+          guestName: authorName,
+          body: text,
+          scope,
+          photoId,
+          guestEditToken: guestEditToken ?? undefined,
+        },
+        token
+      )
+    );
+    if (!result.success || !result.id) {
+      alert("error" in result ? result.error : "No se pudo publicar el comentario");
+      return null;
+    }
+    return {
+      id: result.id,
+      guestName: authorName,
+      body: text,
+      createdAt: new Date(),
+    } satisfies ThreadComment;
+  };
+
+  const submitAlbumComment = () => {
+    const draft = albumDraft;
+    startTransition(async () => {
+      const saved = await publishComment("album", draft);
+      if (!saved) return;
+      setAlbumComments((current) => [...current, saved]);
+      setAlbumDraft("");
+    });
+  };
+
+  const submitPhotoComment = () => {
+    if (!selectedPhoto) return;
+    const photoId = selectedPhoto.id;
+    const draft = photoDraft;
+    startTransition(async () => {
+      const saved = await publishComment("photo", draft, photoId);
+      if (!saved) return;
+      const append = (photo: PhotoItem) =>
+        photo.id === photoId ? { ...photo, comments: [...(photo.comments ?? []), saved] } : photo;
+      setPhotos((current) => current.map(append));
+      setSelectedPhoto((current) => (current ? append(current) : current));
+      setPhotoDraft("");
+    });
   };
 
   const handleDeletePhoto = (photoId: string) => {
@@ -164,10 +229,10 @@ export function EventPhotosBlock({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-[var(--line)]">
         <div>
           <h2 className="text-xl font-bold font-display tracking-tight text-[var(--ink)]">
-            Galería del Evento
+            Álbumes
           </h2>
           <p className="text-xs text-[var(--muted)] mt-1">
-            Fotos del recinto y momentos compartidos por los asistentes.
+            Un álbum colaborativo de este encuentro.
           </p>
         </div>
 
@@ -236,7 +301,7 @@ export function EventPhotosBlock({
           <p className="text-xs text-[var(--muted)] max-w-sm mx-auto mt-1">
             {canUpload
               ? "Sé el primero en compartir fotos del lugar o de la previa del evento."
-              : "Las fotos compartidas por el anfitrión y asistentes aparecerán aquí."}
+              : "Las fotos que publique el anfitrión aparecerán aquí."}
           </p>
         </div>
       ) : (
@@ -244,7 +309,10 @@ export function EventPhotosBlock({
           {displayedPhotos.map((photo) => (
             <div
               key={photo.id}
-              onClick={() => setSelectedPhoto(photo)}
+              onClick={() => {
+                setPhotoDraft("");
+                setSelectedPhoto(photo);
+              }}
               className="group relative aspect-square bg-[var(--ground)] rounded-xl border border-white/10 overflow-hidden cursor-pointer shadow-2xs hover:shadow-md hover:-translate-y-0.5 transition-all"
             >
               <NextImage
@@ -277,6 +345,16 @@ export function EventPhotosBlock({
           ))}
         </div>
       )}
+
+      <CommentThread
+        title="Comentarios del álbum"
+        comments={albumComments}
+        draft={albumDraft}
+        setDraft={setAlbumDraft}
+        onSubmit={submitAlbumComment}
+        canComment={canComment}
+        pending={isPending}
+      />
 
       {/* Lightbox Modal */}
       {selectedPhoto && (
@@ -331,11 +409,20 @@ export function EventPhotosBlock({
             </div>
 
             {/* Modal Footer */}
-            {selectedPhoto.caption && (
-              <div className="p-4 border-t border-[var(--line)] bg-[var(--paper)]">
-                <p className="text-sm font-sans text-[var(--ink)]">{selectedPhoto.caption}</p>
-              </div>
-            )}
+            <div className="p-4 border-t border-[var(--line)] bg-[var(--paper)] max-h-64 overflow-y-auto">
+              {selectedPhoto.caption && (
+                <p className="text-sm font-sans text-[var(--ink)] mb-3">{selectedPhoto.caption}</p>
+              )}
+              <CommentThread
+                title="Comentarios de esta foto"
+                comments={selectedPhoto.comments ?? []}
+                draft={photoDraft}
+                setDraft={setPhotoDraft}
+                onSubmit={submitPhotoComment}
+                canComment={canComment}
+                pending={isPending}
+              />
+            </div>
           </div>
         </div>
       )}
@@ -430,5 +517,65 @@ export function EventPhotosBlock({
         </div>
       )}
     </section>
+  );
+}
+
+function CommentThread({
+  title,
+  comments,
+  draft,
+  setDraft,
+  onSubmit,
+  canComment,
+  pending,
+}: {
+  title: string;
+  comments: ThreadComment[];
+  draft: string;
+  setDraft: (value: string) => void;
+  onSubmit: () => void;
+  canComment: boolean;
+  pending: boolean;
+}) {
+  return (
+    <div className="mt-6 border-t border-[var(--line)] pt-5">
+      <h3 className="text-sm font-semibold text-[var(--ink)]">{title}</h3>
+      {comments.length === 0 ? (
+        <p className="mt-2 text-xs text-[var(--muted)]">Todavía no hay comentarios.</p>
+      ) : (
+        <ul className="mt-3 flex flex-col gap-3">
+          {comments.map((comment) => (
+            <li key={comment.id} className="text-sm">
+              <span className="font-semibold text-[var(--ink)]">{comment.guestName}</span>
+              <p className="text-[var(--ink)] whitespace-pre-wrap">{comment.body}</p>
+            </li>
+          ))}
+        </ul>
+      )}
+      {canComment && (
+        <form
+          className="mt-3 flex gap-2"
+          onSubmit={(event) => {
+            event.preventDefault();
+            onSubmit();
+          }}
+        >
+          <input
+            value={draft}
+            onChange={(event) => setDraft(event.target.value)}
+            placeholder="Escribe un comentario…"
+            maxLength={2000}
+            className="min-w-0 flex-1 px-3.5 py-2.5 text-sm bg-[var(--paper)] rounded-lg border border-white/15 focus:outline-none focus:border-[var(--signal)]"
+          />
+          <button
+            type="submit"
+            disabled={pending || !draft.trim()}
+            className="btn-invita btn-signal text-xs py-2 px-4"
+          >
+            Comentar
+          </button>
+        </form>
+      )}
+    </div>
   );
 }

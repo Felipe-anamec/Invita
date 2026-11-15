@@ -6,6 +6,7 @@
 export {
   verifyEventPassword,
   addRSVP,
+  lookupDepartmentQuota,
   updateRSVP,
   updateRsvpAsHost,
   deleteRsvpAsHost,
@@ -65,6 +66,7 @@ export {
 export {
   getDashboardEvents,
   getDashboardInvites,
+  getDashboardPublicEvents,
   getDashboardActivity,
   deleteActivityEvent,
 } from "./dashboard";

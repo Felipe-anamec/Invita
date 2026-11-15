@@ -192,6 +192,9 @@ export async function saveEventSettings(
   eventId: string,
   settings: Partial<GuestRsvpDisplayFields> & {
     commentsEnabled?: boolean;
+    guestsCanAddAlbumPhotos?: boolean;
+    communityNoticeEnabled?: boolean;
+    communityNotice?: string | null;
     plusOneAllowed?: boolean;
     plusOneMax?: number;
     plusOneNamesRequired?: boolean;

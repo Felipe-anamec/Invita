@@ -47,7 +47,7 @@ export async function getDashboardEvents(): Promise<DashboardEvent[]> {
       },
       host: { select: { name: true, email: true, avatarUrl: true } },
       _count: {
-        select: { comments: true },
+        select: { comments: true, photos: true },
       },
     },
     orderBy: { startAt: "desc" },
@@ -99,6 +99,119 @@ export async function getDashboardEvents(): Promise<DashboardEvent[]> {
           }[])
         : [],
       commentCount: e._count?.comments ?? 0,
+      photoCount: e._count?.photos ?? 0,
+      rsvpDeadline: e.rsvpDeadline,
+      hostDisplayName: e.hostDisplayName,
+    };
+  });
+}
+
+export async function getDashboardPublicEvents(): Promise<DashboardEvent[]> {
+  const session = await getSession();
+  if (!session) return [];
+
+  const user = await db.user.findUnique({
+    where: { id: session.userId },
+    select: { email: true, phone: true },
+  });
+  const email = user?.email ? user.email.toLowerCase().trim() : null;
+  const phone = user?.phone ? user.phone.trim().replace(/[\s\-().]/g, "") : null;
+
+  const events = await db.event.findMany({
+    where: {
+      visibility: "PUBLIC",
+      status: "PUBLISHED",
+      NOT: {
+        OR: [
+          { hostId: session.userId },
+          { coHosts: { some: { userId: session.userId } } },
+          {
+            rsvps: {
+              some: {
+                OR: [
+                  { userId: session.userId },
+                  ...(email ? [{ guestEmail: email }] : []),
+                  ...(phone ? [{ guestPhone: phone }] : []),
+                ],
+              },
+            },
+          },
+        ],
+      },
+    },
+    include: {
+      theme: {
+        select: { gradientFrom: true, gradientTo: true, accentColor: true, coverImageUrl: true },
+      },
+      rsvps: { select: { status: true, approved: true } },
+      coHosts: {
+        select: {
+          displayName: true,
+          user: {
+            select: {
+              id: true,
+              name: true,
+              email: true,
+              avatarUrl: true,
+            },
+          },
+        },
+      },
+      host: { select: { name: true, email: true, avatarUrl: true } },
+      _count: {
+        select: { comments: true, photos: true },
+      },
+    },
+    orderBy: { startAt: "asc" },
+  });
+
+  return events.map((e) => {
+    const going = e.rsvps.filter(
+      (r: { status: string; approved: boolean }) => r.approved && r.status === "GOING"
+    ).length;
+    const maybe = e.rsvps.filter(
+      (r: { status: string; approved: boolean }) => r.approved && r.status === "MAYBE"
+    ).length;
+    const pending = e.rsvps.filter(
+      (r: { status: string; approved: boolean }) => !r.approved
+    ).length;
+    return {
+      id: e.id,
+      slug: e.slug,
+      title: e.title,
+      startAt: e.startAt,
+      status: e.status,
+      theme: e.theme,
+      going,
+      maybe,
+      pending,
+      isCohost: false,
+      host: e.host,
+      coHosts: e.coHosts
+        ? (e.coHosts
+            .map((ch: CoHostQueryItem) => {
+              const u = ch.user;
+              if (!u) {
+                return ch.userId
+                  ? { id: ch.userId, name: ch.displayName || null, email: null, avatarUrl: null }
+                  : null;
+              }
+              return {
+                id: u.id,
+                name: ch.displayName || u.name || (u.email ? u.email.split("@")[0] : "Co-host"),
+                email: u.email || null,
+                avatarUrl: u.avatarUrl,
+              };
+            })
+            .filter(Boolean) as {
+            id: string;
+            name: string | null;
+            email: string | null;
+            avatarUrl: string | null;
+          }[])
+        : [],
+      commentCount: e._count?.comments ?? 0,
+      photoCount: e._count?.photos ?? 0,
       rsvpDeadline: e.rsvpDeadline,
       hostDisplayName: e.hostDisplayName,
     };
@@ -158,7 +271,7 @@ export async function getDashboardInvites(): Promise<DashboardInvite[]> {
             },
           },
           _count: {
-            select: { comments: true },
+            select: { comments: true, photos: true },
           },
         },
       },
@@ -221,6 +334,7 @@ export async function getDashboardInvites(): Promise<DashboardInvite[]> {
           }[])
         : [],
       commentCount: e._count?.comments ?? 0,
+      photoCount: e._count?.photos ?? 0,
       userRsvpStatus: r.status,
       userRsvpEditToken: r.editToken,
       rsvpDeadline: e.rsvpDeadline,

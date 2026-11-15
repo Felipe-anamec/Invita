@@ -1,7 +1,12 @@
 import { getRequestTranslator } from "@/i18n/server";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { getDashboardEvents, getDashboardActivity, getDashboardInvites } from "@/app/actions/event";
+import {
+  getDashboardEvents,
+  getDashboardActivity,
+  getDashboardInvites,
+  getDashboardPublicEvents,
+} from "@/app/actions/event";
 import { isOpenRegistrationActive } from "@/lib/auth";
 import { DashboardClient } from "@/components/dashboard/DashboardClient";
 import { getSessionUser } from "@/lib/session-user";
@@ -17,6 +22,7 @@ export default async function DashboardPage() {
 
   const events = await getDashboardEvents();
   const invites = await getDashboardInvites();
+  const publicEvents = await getDashboardPublicEvents();
   const openRegistration = await isOpenRegistrationActive();
   const eventIds = [...events.map((e) => e.id), ...invites.map((i) => i.id)];
   const recentActivities = await getDashboardActivity(eventIds);
@@ -26,6 +32,7 @@ export default async function DashboardPage() {
     <DashboardClient
       initialEvents={events}
       initialInvites={invites}
+      initialPublicEvents={publicEvents}
       recentActivities={recentActivities}
       userName={userName}
       userRole={sessionUser.role}

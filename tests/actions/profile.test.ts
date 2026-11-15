@@ -100,43 +100,28 @@ describe("app/actions/profile.ts", () => {
       );
     });
 
-    it("triggers verification flow on email change", async () => {
+    it("does not change the email address", async () => {
       mockGetSession.mockResolvedValue({ userId: USER_ID, email: USER_EMAIL, role: "HOST" });
       mockUserFindUnique.mockResolvedValue({
         id: USER_ID,
         name: "Name",
         email: USER_EMAIL,
         phone: USER_PHONE,
+        unitNumber: "305",
       });
-
-      // Mock unique checks: no existing user with new email
-      mockUserFindUnique.mockImplementation(
-        async (query: { where?: { email?: string; id?: string } }) => {
-          if (query?.where?.email === "new@example.com") return null;
-          return { id: USER_ID };
-        }
-      );
 
       const res = await updateProfileSettings({
         name: "Name",
-        email: "new@example.com",
+        unitNumber: "1517",
       });
 
       expect(res.success).toBe(true);
-      expect(res.messages[0]).toContain("verification link has been sent to your new email");
-      expect(mockMagicTokenCreate).toHaveBeenCalledWith(
+      expect(res.messages).toEqual([]);
+      expect(mockMagicTokenCreate).not.toHaveBeenCalled();
+      expect(mockUserUpdate).toHaveBeenCalledWith(
         expect.objectContaining({
-          data: expect.objectContaining({
-            userId: USER_ID,
-            type: "EMAIL_CHANGE",
-            metadata: "new@example.com",
-          }),
+          data: expect.not.objectContaining({ unitNumber: "1517" }),
         })
-      );
-      expect(mockSendMagicLinkEmail).toHaveBeenCalledWith(
-        "new@example.com",
-        expect.stringContaining("/auth/verify-change?token="),
-        "en-US"
       );
     });
   });
@@ -163,90 +148,43 @@ describe("app/actions/profile.ts", () => {
       mockGetSession.mockResolvedValue({ userId: USER_ID, email: USER_EMAIL, role: "HOST" });
     });
 
-    it("creates MagicToken with type='PHONE_CHANGE' when phone changes", async () => {
-      mockUserFindUnique.mockImplementation(
-        async (query: { where: { id?: string; email?: string; phone?: string } }) => {
-          if (query?.where?.id === USER_ID) {
-            return {
-              id: USER_ID,
-              name: "Name",
-              email: USER_EMAIL,
-              phone: USER_PHONE,
-            };
-          }
-          return null;
-        }
-      );
-      mockMagicTokenCreate.mockResolvedValue({});
+    it("saves a department number once and ignores a later change", async () => {
+      mockUserFindUnique.mockResolvedValue({
+        id: USER_ID,
+        name: "Name",
+        email: USER_EMAIL,
+        phone: USER_PHONE,
+        unitNumber: null,
+      });
 
       const res = await updateProfileSettings({
         name: "Name",
-        phone: "+15559876543",
+        unitNumber: "305",
       });
 
       expect(res.success).toBe(true);
-      expect(res.messages[0]).toContain("verification link has been sent to your new phone");
-      expect(mockMagicTokenCreate).toHaveBeenCalledWith(
+      expect(mockUserUpdate).toHaveBeenCalledWith(
         expect.objectContaining({
-          data: expect.objectContaining({
-            userId: USER_ID,
-            type: "PHONE_CHANGE",
-            metadata: "+15559876543",
-          }),
+          data: expect.objectContaining({ unitNumber: "305" }),
         })
       );
     });
 
-    it("returns error when new email is already taken by another account", async () => {
-      mockUserFindUnique.mockImplementation(
-        async (query: { where: { id?: string; email?: string; phone?: string } }) => {
-          if (query?.where?.id === USER_ID) {
-            return {
-              id: USER_ID,
-              name: "Name",
-              email: USER_EMAIL,
-              phone: USER_PHONE,
-            };
-          }
-          if (query?.where?.email === "taken@example.com") {
-            return { id: "another-user", email: "taken@example.com" };
-          }
-          return null;
-        }
-      );
+    it("rejects a department number that is not 3 or 4 digits", async () => {
+      mockUserFindUnique.mockResolvedValue({
+        id: USER_ID,
+        name: "Name",
+        email: USER_EMAIL,
+        phone: USER_PHONE,
+        unitNumber: null,
+      });
 
       await expect(
         updateProfileSettings({
           name: "Name",
-          email: "taken@example.com",
+          unitNumber: "12",
         })
-      ).rejects.toThrow("An account with this email already exists.");
-    });
-
-    it("returns error when new phone is already taken by another account", async () => {
-      mockUserFindUnique.mockImplementation(
-        async (query: { where: { id?: string; email?: string; phone?: string } }) => {
-          if (query?.where?.id === USER_ID) {
-            return {
-              id: USER_ID,
-              name: "Name",
-              email: USER_EMAIL,
-              phone: USER_PHONE,
-            };
-          }
-          if (query?.where?.phone === "+15559876543") {
-            return { id: "another-user", phone: "+15559876543" };
-          }
-          return null;
-        }
-      );
-
-      await expect(
-        updateProfileSettings({
-          name: "Name",
-          phone: "+15559876543",
-        })
-      ).rejects.toThrow("An account with this phone number already exists.");
+      ).rejects.toThrow();
     });
   });
 

@@ -7,8 +7,6 @@ import { db } from "@/lib/db";
 import { assertCaptcha, CaptchaVerificationError } from "@/lib/captcha";
 import { CAPTCHA_RESPONSE_FIELD } from "@/lib/captcha-types";
 import { detectImage, stripJpegMetadata } from "@/lib/image-sanitize";
-import { findApprovedGuestByToken } from "@/app/actions/event/shared";
-
 const UPLOAD_DIR = path.join(process.cwd(), "data", "uploads");
 const MAX_SIZE = 8 * 1024 * 1024; // 8MB
 
@@ -17,12 +15,12 @@ export async function POST(request: NextRequest) {
   const session = await getSession();
 
   const eventId = formData.get("eventId") as string | null;
-  const guestEditToken = formData.get("guestEditToken") as string | null;
 
   let isAuthorized = false;
 
-  // 1. Host or Admin session
-  if (session && (session.role === "HOST" || session.role === "ADMIN")) {
+  if (session && !eventId) {
+    isAuthorized = true;
+  } else if (session && (session.role === "HOST" || session.role === "ADMIN")) {
     isAuthorized = true;
   }
 
@@ -34,11 +32,6 @@ export async function POST(request: NextRequest) {
         select: { approved: true },
       });
       if (rsvp?.approved) {
-        isAuthorized = true;
-      }
-    } else if (guestEditToken) {
-      const rsvp = await findApprovedGuestByToken(guestEditToken, eventId);
-      if (rsvp) {
         isAuthorized = true;
       }
     }

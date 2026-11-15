@@ -1,5 +1,6 @@
 import { getRequestTranslator } from "@/i18n/server";
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import SignInForm from "./SignInForm";
 import { isOpenRegistrationActive } from "@/lib/auth";
 import { CaptchaProvider } from "@/components/ui/CaptchaProvider";
@@ -15,19 +16,15 @@ export async function generateMetadata(): Promise<Metadata> {
 export const dynamic = "force-dynamic";
 
 export default async function SignInPage(props: { searchParams: Promise<{ redirect?: string }> }) {
+  const sessionUser = await getSessionUser();
+  if (sessionUser) redirect("/dashboard");
+
   const nonce = (await headers()).get("x-nonce") ?? undefined;
-  const { redirect } = await props.searchParams;
-  const [openRegistration, sessionUser] = await Promise.all([
-    isOpenRegistrationActive(),
-    getSessionUser(),
-  ]);
+  const { redirect: nextPath } = await props.searchParams;
+  const openRegistration = await isOpenRegistrationActive();
   return (
-    <CaptchaProvider
-      siteKey={getCaptchaSiteKey()}
-      bypass={sessionUser?.role === "ADMIN"}
-      nonce={nonce}
-    >
-      <SignInForm openRegistration={openRegistration} redirect={redirect} />
+    <CaptchaProvider siteKey={getCaptchaSiteKey()} bypass={false} nonce={nonce}>
+      <SignInForm openRegistration={openRegistration} redirect={nextPath} />
     </CaptchaProvider>
   );
 }

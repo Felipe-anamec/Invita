@@ -290,6 +290,7 @@ const BASE_EVENT = {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mockRsvpFindMany.mockResolvedValue([]);
 });
 
 // ── assertHostOrCohost (exercised via saveEventField; SEC-30) ─────────────────
@@ -397,6 +398,7 @@ describe("saveEventLocation", () => {
 
 describe("addRSVP", () => {
   beforeEach(() => {
+    mockGetSession.mockResolvedValue({ userId: "guest-1", email: "alice@example.com" });
     mockEventFindUnique.mockResolvedValue(BASE_EVENT);
     mockRsvpCreate.mockResolvedValue({ id: "rsvp-1", editToken: "tok-abc" });
   });
@@ -405,6 +407,7 @@ describe("addRSVP", () => {
     const result = await addRSVP({
       eventId: EVENT_ID,
       guestName: "Alice",
+      unitNumber: "305",
       status: "GOING",
       plusOneCount: 0,
     });
@@ -412,7 +415,13 @@ describe("addRSVP", () => {
   });
 
   it("sets approved: true when approval is not required", async () => {
-    await addRSVP({ eventId: EVENT_ID, guestName: "Alice", status: "GOING", plusOneCount: 0 });
+    await addRSVP({
+      eventId: EVENT_ID,
+      guestName: "Alice",
+      unitNumber: "305",
+      status: "GOING",
+      plusOneCount: 0,
+    });
     expect(mockRsvpCreate).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({ approved: true }),
@@ -422,7 +431,13 @@ describe("addRSVP", () => {
 
   it("sets approved: false when approval is required", async () => {
     mockEventFindUnique.mockResolvedValue({ ...BASE_EVENT, approvalRequired: true });
-    await addRSVP({ eventId: EVENT_ID, guestName: "Alice", status: "GOING", plusOneCount: 0 });
+    await addRSVP({
+      eventId: EVENT_ID,
+      guestName: "Alice",
+      unitNumber: "305",
+      status: "GOING",
+      plusOneCount: 0,
+    });
     expect(mockRsvpCreate).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({ approved: false }),
@@ -435,6 +450,7 @@ describe("addRSVP", () => {
     const result = await addRSVP({
       eventId: EVENT_ID,
       guestName: "Alice",
+      unitNumber: "305",
       status: "GOING",
       plusOneCount: 0,
     });
@@ -446,6 +462,7 @@ describe("addRSVP", () => {
     const result = await addRSVP({
       eventId: EVENT_ID,
       guestName: "Alice",
+      unitNumber: "305",
       status: "GOING",
       plusOneCount: 0,
     });
@@ -460,6 +477,7 @@ describe("addRSVP", () => {
     const result = await addRSVP({
       eventId: EVENT_ID,
       guestName: "Alice",
+      unitNumber: "305",
       status: "GOING",
       plusOneCount: 0,
     });
@@ -473,7 +491,13 @@ describe("addRSVP", () => {
     });
 
     await expect(
-      addRSVP({ eventId: EVENT_ID, guestName: "Alice", status: "GOING", plusOneCount: 0 })
+      addRSVP({
+        eventId: EVENT_ID,
+        guestName: "Alice",
+        unitNumber: "305",
+        status: "GOING",
+        plusOneCount: 0,
+      })
     ).resolves.toEqual({
       success: false,
       error: "RSVPs are closed because this event has started",
@@ -487,6 +511,7 @@ describe("addRSVP", () => {
     const result = await addRSVP({
       eventId: EVENT_ID,
       guestName: "Alice",
+      unitNumber: "305",
       status: "GOING",
       plusOneCount: 0,
     });
@@ -499,6 +524,7 @@ describe("addRSVP", () => {
     const result = await addRSVP({
       eventId: EVENT_ID,
       guestName: "Alice",
+      unitNumber: "305",
       status: "GOING",
       plusOneCount: 0,
     });
@@ -507,12 +533,24 @@ describe("addRSVP", () => {
 
   it("skips the capacity check entirely for MAYBE status", async () => {
     mockEventFindUnique.mockResolvedValue({ ...BASE_EVENT, capacity: 10 });
-    await addRSVP({ eventId: EVENT_ID, guestName: "Alice", status: "MAYBE", plusOneCount: 0 });
+    await addRSVP({
+      eventId: EVENT_ID,
+      guestName: "Alice",
+      unitNumber: "305",
+      status: "MAYBE",
+      plusOneCount: 0,
+    });
     expect(mockRsvpCount).not.toHaveBeenCalled();
   });
 
   it("revalidates the event page", async () => {
-    await addRSVP({ eventId: EVENT_ID, guestName: "Alice", status: "GOING", plusOneCount: 0 });
+    await addRSVP({
+      eventId: EVENT_ID,
+      guestName: "Alice",
+      unitNumber: "305",
+      status: "GOING",
+      plusOneCount: 0,
+    });
     expect(revalidatePath).toHaveBeenCalledWith(`/e/${EVENT_SLUG}`);
   });
 });
@@ -523,20 +561,27 @@ describe("updateRSVP", () => {
   const EDIT_TOKEN = "tok-edit-1";
 
   beforeEach(() => {
+    mockGetSession.mockResolvedValue({ userId: "guest-1", email: "alice@example.com" });
     mockRsvpFindUnique.mockResolvedValue({ editToken: EDIT_TOKEN, event: { slug: EVENT_SLUG } });
     mockRsvpUpdate.mockResolvedValue({});
   });
 
   it("updates status and plusOneCount and returns success", async () => {
-    const result = await updateRSVP(EDIT_TOKEN, { status: "MAYBE", plusOneCount: 1 });
+    const result = await updateRSVP(EDIT_TOKEN, {
+      unitNumber: "305",
+      status: "MAYBE",
+      plusOneCount: 1,
+    });
     expect(result).toEqual({ success: true });
     expect(mockRsvpUpdate).toHaveBeenCalledWith({
       where: { editToken: EDIT_TOKEN },
       data: {
         status: "MAYBE",
         plusOneCount: 1,
+        unitNumber: "305",
         feeLabel: null,
         feeAmount: null,
+        feeCounts: [],
         responded: true,
       },
     });
@@ -544,7 +589,11 @@ describe("updateRSVP", () => {
 
   it("returns error when RSVP is not found", async () => {
     mockRsvpFindUnique.mockResolvedValue(null);
-    const result = await updateRSVP("bad-token", { status: "NO", plusOneCount: 0 });
+    const result = await updateRSVP("bad-token", {
+      unitNumber: "305",
+      status: "NO",
+      plusOneCount: 0,
+    });
     expect(result).toEqual({ success: false, error: "RSVP not found" });
   });
 
@@ -553,6 +602,7 @@ describe("updateRSVP", () => {
       id: "rsvp-1",
       eventId: EVENT_ID,
       guestName: "Alice",
+      unitNumber: "305",
       status: "GOING",
       checkIn: null,
       event: {
@@ -564,7 +614,9 @@ describe("updateRSVP", () => {
       },
     });
 
-    await expect(updateRSVP(EDIT_TOKEN, { status: "NO", plusOneCount: 0 })).resolves.toEqual({
+    await expect(
+      updateRSVP(EDIT_TOKEN, { unitNumber: "305", status: "NO", plusOneCount: 0 })
+    ).resolves.toEqual({
       success: false,
       error: "RSVPs are closed because this event has started",
     });
@@ -572,7 +624,7 @@ describe("updateRSVP", () => {
   });
 
   it("revalidates the event page", async () => {
-    await updateRSVP(EDIT_TOKEN, { status: "GOING", plusOneCount: 0 });
+    await updateRSVP(EDIT_TOKEN, { unitNumber: "305", status: "GOING", plusOneCount: 0 });
     expect(revalidatePath).toHaveBeenCalledWith(`/e/${EVENT_SLUG}`);
   });
 });
@@ -585,6 +637,7 @@ describe("updateRsvpAsHost", () => {
       id: "rsvp-1",
       eventId: EVENT_ID,
       guestName: "Alice",
+      unitNumber: "305",
       status: "GOING",
       checkIn: { id: "check-1" },
       event: { id: EVENT_ID, slug: EVENT_SLUG, rsvpFields: [] },
@@ -594,7 +647,11 @@ describe("updateRsvpAsHost", () => {
   });
 
   it("lets an organizer update after guest gates and clears attendance when changed to No", async () => {
-    const result = await updateRsvpAsHost("rsvp-1", { status: "NO", plusOneCount: 0 });
+    const result = await updateRsvpAsHost("rsvp-1", {
+      unitNumber: "305",
+      status: "NO",
+      plusOneCount: 0,
+    });
 
     expect(result).toEqual({ success: true, rsvpId: "rsvp-1" });
     expect(mockRsvpUpdate).toHaveBeenCalledWith({
@@ -602,8 +659,10 @@ describe("updateRsvpAsHost", () => {
       data: {
         status: "NO",
         plusOneCount: 0,
+        unitNumber: "305",
         feeLabel: null,
         feeAmount: null,
+        feeCounts: [],
         responded: true,
       },
     });
@@ -615,9 +674,9 @@ describe("updateRsvpAsHost", () => {
   it("requires authentication before looking up an RSVP", async () => {
     mockGetSession.mockResolvedValue(null);
 
-    await expect(updateRsvpAsHost("rsvp-1", { status: "GOING", plusOneCount: 0 })).rejects.toThrow(
-      "Unauthorized"
-    );
+    await expect(
+      updateRsvpAsHost("rsvp-1", { unitNumber: "305", status: "GOING", plusOneCount: 0 })
+    ).rejects.toThrow("Unauthorized");
     expect(mockRsvpFindUnique).not.toHaveBeenCalled();
   });
 });
@@ -1087,6 +1146,7 @@ describe("saveEventDates", () => {
 
 describe("addRSVP — note field", () => {
   beforeEach(() => {
+    mockGetSession.mockResolvedValue({ userId: "guest-1", email: "alice@example.com" });
     mockEventFindUnique.mockResolvedValue(BASE_EVENT);
     mockRsvpCreate.mockResolvedValue({ id: "rsvp-1", editToken: "tok-abc" });
   });
@@ -1095,6 +1155,7 @@ describe("addRSVP — note field", () => {
     await addRSVP({
       eventId: EVENT_ID,
       guestName: "Alice",
+      unitNumber: "305",
       status: "GOING",
       plusOneCount: 0,
       note: "Bringing wine!",
@@ -1110,6 +1171,7 @@ describe("addRSVP — note field", () => {
     await addRSVP({
       eventId: EVENT_ID,
       guestName: "Alice",
+      unitNumber: "305",
       status: "GOING",
       plusOneCount: 0,
       note: "",
@@ -1122,7 +1184,13 @@ describe("addRSVP — note field", () => {
   });
 
   it("stores null when note is omitted", async () => {
-    await addRSVP({ eventId: EVENT_ID, guestName: "Alice", status: "GOING", plusOneCount: 0 });
+    await addRSVP({
+      eventId: EVENT_ID,
+      guestName: "Alice",
+      unitNumber: "305",
+      status: "GOING",
+      plusOneCount: 0,
+    });
     expect(mockRsvpCreate).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({ note: null }),
@@ -1137,12 +1205,18 @@ describe("updateRSVP — note field", () => {
   const EDIT_TOKEN = "tok-edit-1";
 
   beforeEach(() => {
+    mockGetSession.mockResolvedValue({ userId: "guest-1", email: "alice@example.com" });
     mockRsvpFindUnique.mockResolvedValue({ editToken: EDIT_TOKEN, event: { slug: EVENT_SLUG } });
     mockRsvpUpdate.mockResolvedValue({});
   });
 
   it("includes note in the update when provided", async () => {
-    await updateRSVP(EDIT_TOKEN, { status: "GOING", plusOneCount: 0, note: "Can't wait!" });
+    await updateRSVP(EDIT_TOKEN, {
+      unitNumber: "305",
+      status: "GOING",
+      plusOneCount: 0,
+      note: "Can't wait!",
+    });
     expect(mockRsvpUpdate).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({ note: "Can't wait!" }),
@@ -1151,7 +1225,7 @@ describe("updateRSVP — note field", () => {
   });
 
   it("passes undefined for note when omitted, leaving the existing value intact", async () => {
-    await updateRSVP(EDIT_TOKEN, { status: "GOING", plusOneCount: 0 });
+    await updateRSVP(EDIT_TOKEN, { unitNumber: "305", status: "GOING", plusOneCount: 0 });
     const data = mockRsvpUpdate.mock.calls[0][0].data;
     expect(data.note).toBeUndefined();
   });
@@ -1889,6 +1963,7 @@ describe("deleteActivityEvent", () => {
 
 describe("addRSVP questionnaire answers", () => {
   beforeEach(() => {
+    mockGetSession.mockResolvedValue({ userId: "guest-1", email: "alice@example.com" });
     mockEventFindUnique.mockResolvedValue(BASE_EVENT);
     mockRsvpCreate.mockResolvedValue({ id: "rsvp-q", editToken: "tok-q" });
     mockRsvpAnswerCreateMany.mockResolvedValue({ count: 1 });
@@ -1898,6 +1973,7 @@ describe("addRSVP questionnaire answers", () => {
     await addRSVP({
       eventId: EVENT_ID,
       guestName: "Charlie",
+      unitNumber: "1517",
       status: "GOING",
       plusOneCount: 0,
       answers: { "field-1": "answer-1" },

@@ -95,6 +95,9 @@ export function RsvpOptionsPanel({
             </option>
           ))}
         </select>
+        <p style={{ margin: "8px 0 0", fontSize: "12px", color: t.textMuted, lineHeight: 1.45 }}>
+          {translate("departmentQuotaHint")}
+        </p>
       </div>
 
       {plusOneAllowed && (

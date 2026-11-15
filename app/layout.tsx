@@ -7,18 +7,18 @@ import GlobalHeader from "@/components/ui/GlobalHeader";
 import { StardustField } from "@/components/event/StardustField";
 import type { Metadata } from "next";
 import { connection } from "next/server";
-import { Bricolage_Grotesque, Instrument_Sans, Geist_Mono } from "next/font/google";
+import { Bricolage_Grotesque, Plus_Jakarta_Sans, Geist_Mono } from "next/font/google";
 import { themeFontVariables } from "./fonts";
 import "./globals.css";
 
-const bricolageGrotesque = Bricolage_Grotesque({
-  variable: "--font-display",
+const plusJakarta = Plus_Jakarta_Sans({
+  variable: "--font-sans",
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+  weight: ["400", "500", "600", "700", "800"],
 });
 
-const instrumentSans = Instrument_Sans({
-  variable: "--font-sans",
+const bricolageGrotesque = Bricolage_Grotesque({
+  variable: "--font-brand",
   subsets: ["latin"],
   weight: ["400", "500", "600", "700"],
 });
@@ -64,7 +64,7 @@ export default async function RootLayout({
     <html
       lang={locale}
       dir={locales[locale].dir}
-      className={`${bricolageGrotesque.variable} ${instrumentSans.variable} ${geistMono.variable} ${themeFontVariables} h-full antialiased`}
+      className={`${plusJakarta.variable} ${bricolageGrotesque.variable} ${geistMono.variable} ${themeFontVariables} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col bg-ground text-ink font-sans selection:bg-signal selection:text-white">
         <StardustField />

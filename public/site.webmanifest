@@ -1,6 +1,6 @@
 {
-  "name": "RSVP to Me",
-  "short_name": "RSVP",
+  "name": "Invita",
+  "short_name": "Invita",
   "description": "Beautiful, personal event pages for wine nights, dinner parties, and everything in between.",
   "start_url": "/",
   "display": "standalone",

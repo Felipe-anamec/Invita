@@ -26,13 +26,15 @@ export async function createEvent(formData: FormData) {
     description: formData.get("description") as string | null,
     startDate: formData.get("startDate") as string,
     startTime: formData.get("startTime") as string,
-    timezone: (formData.get("timezone") as string) || "America/New_York",
+    timezone: (formData.get("timezone") as string) || "America/Santiago",
     locationType: (formData.get("locationType") as string) || "PHYSICAL",
     locationName: formData.get("locationName") as string | null,
     locationAddress: formData.get("locationAddress") as string | null,
     feeDescription: formData.get("feeDescription") as string | null,
     virtualUrl: formData.get("virtualUrl") as string | null,
     visibility: (formData.get("visibility") as string) || "UNLISTED",
+    communityNoticeEnabled: formData.get("communityNoticeEnabled") === "on",
+    communityNotice: formData.get("communityNotice") as string | null,
   };
 
   const parsed = CreateEventSchema.parse(rawInput);
@@ -55,6 +57,8 @@ export async function createEvent(formData: FormData) {
       feeDescription: parsed.feeDescription,
       virtualUrl: parsed.virtualUrl,
       visibility: parsed.visibility,
+      communityNoticeEnabled: parsed.communityNoticeEnabled,
+      communityNotice: parsed.communityNoticeEnabled ? parsed.communityNotice || null : null,
       hostId: sessionUser.id,
       status: "PUBLISHED",
       notificationSchedule: {

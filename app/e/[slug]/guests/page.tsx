@@ -54,6 +54,9 @@ export default async function GuestListPage(props: PageProps<"/e/[slug]/guests">
     slug,
     { token }
   );
+  if (decision === "login") {
+    redirect(`/auth/sign-in?redirect=${encodeURIComponent(`/e/${slug}/guests`)}`);
+  }
   if (decision !== "granted") redirect(`/e/${slug}`);
 
   // SEC-33: layer the guest-list-visibility setting on top of the access gate.

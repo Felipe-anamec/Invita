@@ -44,6 +44,7 @@ describe("RegisterHostSchema", () => {
     const res = RegisterHostSchema.safeParse({
       email: "joe@example.com",
       name: "Joe",
+      unitNumber: "305",
       inviteCode: "secret",
     });
     expect(res.success).toBe(true);
@@ -53,6 +54,7 @@ describe("RegisterHostSchema", () => {
     const res = RegisterHostSchema.safeParse({
       email: "JOE@EXAMPLE.COM",
       name: "Joe",
+      unitNumber: "305",
       inviteCode: "secret",
     });
     expect(res.success).toBe(true);
@@ -83,6 +85,7 @@ describe("RegisterHostSchema", () => {
     const res1 = RegisterHostSchema.safeParse({
       email: "joe@example.com",
       name: "Joe",
+      unitNumber: "1517",
       inviteCode: "",
     });
     expect(res1.success).toBe(true);
@@ -90,6 +93,7 @@ describe("RegisterHostSchema", () => {
     const res2 = RegisterHostSchema.safeParse({
       email: "joe@example.com",
       name: "Joe",
+      unitNumber: "1517",
     });
     expect(res2.success).toBe(true);
   });
@@ -154,7 +158,7 @@ describe("CreateEventSchema", () => {
     });
     expect(res.success).toBe(true);
     if (res.success) {
-      expect(res.data.timezone).toBe("America/New_York");
+      expect(res.data.timezone).toBe("America/Santiago");
       expect(res.data.locationType).toBe("PHYSICAL");
       expect(res.data.visibility).toBe("UNLISTED");
     }
@@ -166,6 +170,7 @@ describe("AddRsvpSchema", () => {
     const res = AddRsvpSchema.safeParse({
       eventId: "evt-123",
       guestName: "Bob",
+      unitNumber: "305",
       status: "GOING",
     });
     expect(res.success).toBe(true);
@@ -178,16 +183,28 @@ describe("AddRsvpSchema", () => {
     const res = AddRsvpSchema.safeParse({
       eventId: "evt-123",
       guestName: "Bob",
+      unitNumber: "305",
       status: "GOING",
       plusOneCount: 11,
     });
     expect(res.success).toBe(false);
+  });
+
+  it("exige un departamento de 3 o 4 dígitos", () => {
+    const base = { eventId: "evt-123", guestName: "Bob", status: "GOING" as const };
+    for (const unitNumber of ["", "1", "12", "12a", "abc", "12345"]) {
+      expect(AddRsvpSchema.safeParse({ ...base, unitNumber }).success).toBe(false);
+    }
+    expect(AddRsvpSchema.safeParse({ ...base, unitNumber: " 305 " }).success).toBe(true);
+    expect(AddRsvpSchema.safeParse({ ...base, unitNumber: "1517" }).success).toBe(true);
+    expect(UpdateRsvpSchema.safeParse({ status: "GOING", unitNumber: "12" }).success).toBe(false);
   });
 });
 
 describe("UpdateRsvpSchema", () => {
   it("accepts valid status + plusOneCount", () => {
     const res = UpdateRsvpSchema.safeParse({
+      unitNumber: "1517",
       status: "MAYBE",
       plusOneCount: 2,
     });
@@ -224,7 +241,7 @@ describe("Zod schemas — property tests", () => {
         fc.string({ minLength: 1, maxLength: 100 }).filter((s) => s.trim().length > 0),
         fc.string({ minLength: 1 }).filter((s) => s.trim().length > 0),
         (status, guestName, eventId) => {
-          const res = AddRsvpSchema.safeParse({ eventId, guestName, status });
+          const res = AddRsvpSchema.safeParse({ eventId, guestName, unitNumber: "305", status });
           expect(res.success).toBe(true);
         }
       )

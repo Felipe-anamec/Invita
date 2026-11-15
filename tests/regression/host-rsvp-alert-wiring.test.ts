@@ -115,6 +115,7 @@ function eventRow(overrides = {}) {
 const RSVP_INPUT = {
   eventId: EVENT_ID,
   guestName: "Alice",
+  unitNumber: "305",
   status: "GOING" as const,
   plusOneCount: 1,
   note: "So excited!",

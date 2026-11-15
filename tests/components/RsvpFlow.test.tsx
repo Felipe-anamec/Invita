@@ -23,6 +23,7 @@ vi.mock("@/app/actions/event", () => ({
   addRSVP: mockAddRSVP,
   updateRSVP: mockUpdateRSVP,
   updateRsvpAsHost: mockUpdateRsvpAsHost,
+  lookupDepartmentQuota: vi.fn(async () => ({ limit: 10, used: 0 })),
 }));
 
 import { RsvpFlow } from "@/components/rsvp/RsvpFlow";
@@ -114,6 +115,9 @@ describe("RsvpFlow — new RSVP", () => {
     fireEvent.change(screen.getByPlaceholderText("Your name (required)"), {
       target: { value: "Alice" },
     });
+    fireEvent.change(screen.getByPlaceholderText("Número de departamento"), {
+      target: { value: "305" },
+    });
     expect(screen.getByText("Confirm RSVP")).not.toBeDisabled();
   });
 
@@ -132,6 +136,9 @@ describe("RsvpFlow — new RSVP", () => {
     fireEvent.change(screen.getByPlaceholderText("Your name (required)"), {
       target: { value: "Alice" },
     });
+    fireEvent.change(screen.getByPlaceholderText("Número de departamento"), {
+      target: { value: "305" },
+    });
     fireEvent.click(screen.getByText("Confirm RSVP"));
 
     await waitFor(() => {
@@ -149,6 +156,9 @@ describe("RsvpFlow — new RSVP", () => {
     fireEvent.change(screen.getByPlaceholderText("Your name (required)"), {
       target: { value: "Bob" },
     });
+    fireEvent.change(screen.getByPlaceholderText("Número de departamento"), {
+      target: { value: "1517" },
+    });
     fireEvent.click(screen.getByText("Confirm RSVP"));
 
     await waitFor(() => {
@@ -165,11 +175,78 @@ describe("RsvpFlow — new RSVP", () => {
     fireEvent.change(screen.getByPlaceholderText("Your name (required)"), {
       target: { value: "Carol" },
     });
+    fireEvent.change(screen.getByPlaceholderText("Número de departamento"), {
+      target: { value: "305" },
+    });
     fireEvent.click(screen.getByText("Confirm RSVP"));
 
     await waitFor(() => {
       expect(screen.getByText("Noted!")).toBeInTheDocument();
     });
+  });
+
+  it("muestra el aviso de la comunidad antes de los datos y exige el departamento", () => {
+    const notice = "Este encuentro es para los vecinos del edificio.";
+    render(
+      <RsvpFlow
+        event={{ ...baseEvent, communityNoticeEnabled: true, communityNotice: notice }}
+        theme={testTheme}
+        initialStatus="GOING"
+        sessionUser={null}
+      />
+    );
+
+    const message = screen.getByText(notice);
+    const name = screen.getByPlaceholderText("Your name (required)");
+    expect(message.compareDocumentPosition(name) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+    fireEvent.change(name, { target: { value: "Ana" } });
+    const unit = screen.getByLabelText("Número de departamento");
+    const confirm = screen.getByRole("button", { name: "Confirm RSVP" });
+
+    fireEvent.change(unit, { target: { value: "ab12" } });
+    expect(unit).toHaveValue("12");
+    expect(confirm).toBeDisabled();
+
+    fireEvent.change(unit, { target: { value: "15179" } });
+    expect(unit).toHaveValue("1517");
+    expect(confirm).toBeEnabled();
+  });
+
+  it("toma nombre, correo y departamento de la cuenta y cuenta las tarifas juntas", () => {
+    render(
+      <RsvpFlow
+        event={{
+          ...baseEvent,
+          plusOneAllowed: true,
+          plusOneMax: 4,
+          feeTiers: [
+            { label: "Adultos", amount: 7500 },
+            { label: "Niños", amount: 3500 },
+          ],
+        }}
+        theme={testTheme}
+        initialStatus="GOING"
+        sessionUser={{
+          email: "ana@ejemplo.cl",
+          name: "Ana",
+          unitNumber: "305",
+          avatarUrl: null,
+          role: "GUEST",
+        }}
+      />
+    );
+
+    expect(screen.queryByLabelText("Your name (required)")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Número de departamento")).not.toBeInTheDocument();
+    expect(screen.queryByPlaceholderText("Leave a note…")).not.toBeInTheDocument();
+    expect(screen.getByLabelText("How many Adultos")).toBeInTheDocument();
+    expect(screen.getByLabelText("How many Niños")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Confirm RSVP" })).toBeDisabled();
+
+    fireEvent.change(screen.getByLabelText("How many Adultos"), { target: { value: "2" } });
+    fireEvent.change(screen.getByLabelText("How many Niños"), { target: { value: "1" } });
+    expect(screen.getByRole("button", { name: "Confirm RSVP" })).toBeEnabled();
   });
 });
 
@@ -191,6 +268,9 @@ describe("RsvpFlow — confirmation heading race (create → RSC refresh)", () =
     fireEvent.change(screen.getByPlaceholderText("Your name (required)"), {
       target: { value: "Alice" },
     });
+    fireEvent.change(screen.getByPlaceholderText("Número de departamento"), {
+      target: { value: "305" },
+    });
     fireEvent.click(screen.getByText("Confirm RSVP"));
     await waitFor(() => {
       expect(screen.getByText("You're in!")).toBeInTheDocument();
@@ -206,6 +286,7 @@ describe("RsvpFlow — confirmation heading race (create → RSC refresh)", () =
           id: "rsvp-1",
           editToken: "tok-abc",
           guestName: "Alice",
+          unitNumber: "305",
           status: "GOING" as const,
           plusOneCount: 0,
           note: null,
@@ -227,6 +308,7 @@ describe("RsvpFlow — edit mode", () => {
     id: "rsvp-1",
     editToken: "tok-abc",
     guestName: "Alice",
+    unitNumber: "305",
     status: "GOING" as const,
     plusOneCount: 0,
     note: null,
@@ -325,7 +407,7 @@ describe("RsvpFlow — edit mode", () => {
 });
 
 describe("RSVP localization", () => {
-  it("changes locale without discarding guest name, note, response or party size", () => {
+  it("changes locale without discarding guest name, response or party size", () => {
     function LocaleHarness() {
       const [locale, setLocale] = useState<"en-US" | "nl-NL">("en-US");
       return (
@@ -346,13 +428,12 @@ describe("RSVP localization", () => {
     fireEvent.change(screen.getByPlaceholderText("Your name (required)"), {
       target: { value: "Aïsha" },
     });
-    fireEvent.change(screen.getByPlaceholderText("Leave a note…"), {
-      target: { value: "User-written English stays English" },
-    });
     fireEvent.change(screen.getByRole("combobox"), { target: { value: "2" } });
+    fireEvent.change(screen.getByPlaceholderText("Número de departamento"), {
+      target: { value: "305" },
+    });
     fireEvent.click(screen.getByRole("button", { name: "Switch test locale" }));
     expect(screen.getByPlaceholderText("Je naam (verplicht)")).toHaveValue("Aïsha");
-    expect(screen.getByDisplayValue("User-written English stays English")).toBeInTheDocument();
     expect(screen.getByRole("combobox")).toHaveValue("2");
     expect(screen.getByRole("button", { name: "Aanwezig" })).toHaveAttribute(
       "aria-pressed",
@@ -370,6 +451,9 @@ describe("RSVP localization", () => {
     );
     fireEvent.change(screen.getByPlaceholderText("Je naam (verplicht)"), {
       target: { value: "Sanne" },
+    });
+    fireEvent.change(screen.getByPlaceholderText("Número de departamento"), {
+      target: { value: "305" },
     });
     fireEvent.click(screen.getByRole("button", { name: "RSVP bevestigen" }));
     await waitFor(() => expect(screen.getByText("Genoteerd!")).toBeVisible());

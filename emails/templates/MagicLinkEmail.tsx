@@ -11,7 +11,7 @@ export function MagicLinkEmail({ i18n, theme, body, magicLink }: MagicLinkEmailP
     <EmailLayout i18n={i18n} theme={theme} preview={t("Email.magicLink.preview")}>
       <Hero
         theme={theme}
-        kicker="RSVP to Me"
+        kicker="Invita"
         title={t("Email.magicLink.title")}
         showCoverImage={false}
       />

@@ -6,6 +6,7 @@ export type SessionUser = {
   id: string;
   email: string;
   name: string | null;
+  unitNumber: string | null;
   avatarUrl: string | null;
   preferredLocale: string | null;
   role: "GUEST" | "HOST" | "ADMIN";
@@ -25,6 +26,7 @@ export const getSessionUser = cache(async (): Promise<SessionUser | null> => {
       id: true,
       email: true,
       name: true,
+      unitNumber: true,
       avatarUrl: true,
       role: true,
       preferredLocale: true,
@@ -35,6 +37,7 @@ export const getSessionUser = cache(async (): Promise<SessionUser | null> => {
     id: dbUser.id,
     email: dbUser.email ?? session.email,
     name: dbUser.name,
+    unitNumber: dbUser.unitNumber,
     avatarUrl: dbUser.avatarUrl,
     preferredLocale: dbUser.preferredLocale,
     role: dbUser.role as "GUEST" | "HOST" | "ADMIN",

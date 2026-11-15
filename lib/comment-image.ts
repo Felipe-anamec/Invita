@@ -1,13 +1,13 @@
 export const COMMENT_IMAGE_MAX_BYTES = 400_000;
 export const COMMENT_IMAGE_MAX_EDGE = 400;
-export const COMMENT_IMAGE_CONTENT_TYPE = "image/jpeg";
+export const COMMENT_IMAGE_CONTENT_TYPE = "image/webp";
 export const COMMENT_IMAGE_GRANT_TTL_SECONDS = 600;
 
 const EVENT_ID = /^[a-z0-9]+$/;
 const OBJECT_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 export function commentImageKey(eventId: string, objectId: string): string {
-  return `comments/${eventId}/${objectId}.jpg`;
+  return `comments/${eventId}/${objectId}.webp`;
 }
 
 export function commentImagePublicUrl(publicBase: string, key: string): string {
@@ -34,13 +34,13 @@ export function parseCommentImageUrl(
 
   const basePath = base.pathname.replace(/\/$/, "");
   const prefix = `${basePath}/comments/${eventId}/`;
-  if (!candidate.pathname.startsWith(prefix) || !candidate.pathname.endsWith(".jpg")) return null;
+  if (!candidate.pathname.startsWith(prefix) || !candidate.pathname.endsWith(".webp")) return null;
 
-  const objectId = candidate.pathname.slice(prefix.length, -".jpg".length);
+  const objectId = candidate.pathname.slice(prefix.length, -".webp".length);
   if (!OBJECT_ID.test(objectId)) return null;
-  if (candidate.pathname !== `${prefix}${objectId}.jpg`) return null;
+  if (candidate.pathname !== `${prefix}${objectId}.webp`) return null;
 
-  const key = `comments/${eventId}/${objectId}.jpg`;
+  const key = `comments/${eventId}/${objectId}.webp`;
   if (candidate.href !== commentImagePublicUrl(publicBase, key)) return null;
   return { key };
 }

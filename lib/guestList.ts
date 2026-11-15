@@ -13,6 +13,7 @@ export type GuestListRsvpInput = {
   guestName: string;
   guestEmail: string | null;
   guestPhone: string | null;
+  unitNumber?: string | null;
   status: RsvpStatus;
   plusOneCount: number;
   note: string | null;
@@ -31,6 +32,7 @@ export type SerializedGuestRsvp = {
   guestName: string;
   guestEmail: string | null;
   guestPhone: string | null;
+  unitNumber: string | null;
   status: RsvpStatus;
   plusOneCount: number;
   note: string | null;
@@ -146,6 +148,7 @@ export function serializeGuestRsvp(r: GuestListRsvpInput, isHost: boolean): Seri
     guestName: r.guestName,
     guestEmail: isHost ? r.guestEmail : null,
     guestPhone: isHost ? r.guestPhone : null,
+    unitNumber: isHost ? (r.unitNumber ?? null) : null,
     status: r.status,
     plusOneCount: r.plusOneCount,
     note: r.note,

@@ -9,12 +9,7 @@ export function WelcomeEmail({ i18n, theme, body, magicLink }: WelcomeEmailProps
   const { t } = requireEmailI18n(i18n);
   return (
     <EmailLayout i18n={i18n} theme={theme} preview={t("Email.welcome.preview")}>
-      <Hero
-        theme={theme}
-        kicker="RSVP to Me"
-        title={t("Email.welcome.title")}
-        showCoverImage={false}
-      />
+      <Hero theme={theme} kicker="Invita" title={t("Email.welcome.title")} showCoverImage={false} />
       <table
         align="center"
         width="100%"

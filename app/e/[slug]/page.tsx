@@ -13,8 +13,8 @@ import { getChannelConfig } from "@/lib/config";
 import { stripHostOnlyEventData } from "@/lib/guestList";
 import { buildEventSocialMetadata } from "@/lib/event-social";
 
-const getEventPageData = cache((slug: string) =>
-  db.event.findUnique({
+const getEventPageData = cache(async (slug: string) => {
+  const event = await db.event.findUnique({
     where: { slug },
     include: {
       host: { select: { id: true, name: true, email: true, avatarUrl: true } },
@@ -34,10 +34,12 @@ const getEventPageData = cache((slug: string) =>
         select: {
           id: true,
           guestName: true,
+          unitNumber: true,
           status: true,
           plusOneCount: true,
           feeLabel: true,
           feeAmount: true,
+          feeCounts: true,
           note: true,
           plusOneGuests: { select: { feeLabel: true, feeAmount: true }, orderBy: { order: "asc" } },
           createdAt: true,
@@ -53,13 +55,20 @@ const getEventPageData = cache((slug: string) =>
         orderBy: { createdAt: "asc" },
       },
       comments: {
-        where: { parentId: null },
+        where: { parentId: null, scope: "event" },
         include: { replies: { orderBy: { createdAt: "asc" } } },
         orderBy: { createdAt: "desc" },
         take: 50,
       },
       photos: {
         orderBy: { createdAt: "desc" },
+        include: {
+          comments: {
+            where: { parentId: null, scope: "photo" },
+            include: { replies: { orderBy: { createdAt: "asc" } } },
+            orderBy: { createdAt: "asc" },
+          },
+        },
       },
       activityEvents: {
         orderBy: { createdAt: "desc" },
@@ -83,17 +92,37 @@ const getEventPageData = cache((slug: string) =>
         },
       },
     },
-  })
-);
+  });
+  if (!event) return null;
+  const albumComments = await db.comment.findMany({
+    where: { eventId: event.id, parentId: null, scope: "album" },
+    include: { replies: { orderBy: { createdAt: "asc" } } },
+    orderBy: { createdAt: "asc" },
+    take: 100,
+  });
+  return { ...event, albumComments };
+});
 
 export async function generateMetadata(props: PageProps<"/e/[slug]">): Promise<Metadata> {
   const { slug } = await props.params;
-  const event = await getEventPageData(slug);
+  const event = await db.event.findUnique({
+    where: { slug },
+    select: { title: true, status: true },
+  });
   const [locale, translate] = await Promise.all([getRequestLocale(), getRequestTranslator()]);
-  return buildEventSocialMetadata(event, slug, {
+  const generic = buildEventSocialMetadata(null, slug, {
     locale,
     translate: (key, values) => translate(`Ui.Event.Social.${key}`, values),
   });
+  if (!event || event.status === "CANCELLED" || event.status === "DELETED") return generic;
+  const hint = translate("Ui.Event.Page.existsHint");
+  return {
+    ...generic,
+    title: event.title,
+    description: hint,
+    openGraph: { ...generic.openGraph, title: event.title, description: hint, siteName: "Invita" },
+    twitter: { ...generic.twitter, title: event.title, description: hint },
+  };
 }
 
 export default async function EventRoute(props: PageProps<"/e/[slug]">) {
@@ -131,6 +160,36 @@ export default async function EventRoute(props: PageProps<"/e/[slug]">) {
       isPreview,
       admin: searchParams?.admin === "1",
     });
+
+  if (decision === "login" || !sessionUser) {
+    return (
+      <AppShell center>
+        <div style={{ textAlign: "center", maxWidth: "440px", padding: "40px 24px" }}>
+          <h1 style={{ fontSize: "28px", fontWeight: 800, marginBottom: "12px" }}>{event.title}</h1>
+          <p style={{ color: "rgba(255,255,255,0.72)", fontSize: "15px", lineHeight: 1.5 }}>
+            {translate("Ui.Event.Page.existsHint")}
+          </p>
+          <a
+            href={`/auth/sign-in?redirect=${encodeURIComponent(`/e/${slug}`)}`}
+            style={{
+              display: "inline-block",
+              marginTop: "20px",
+              padding: "10px 22px",
+              background: "rgba(196,92,62,0.18)",
+              border: "1px solid rgba(196,92,62,0.45)",
+              borderRadius: "8px",
+              color: "#F3C4B6",
+              textDecoration: "none",
+              fontSize: "14px",
+              fontWeight: 600,
+            }}
+          >
+            {translate("Ui.Event.Page.signIn")}
+          </a>
+        </div>
+      </AppShell>
+    );
+  }
 
   if (decision === "password") {
     // Password is a valid access path — show the entry form.

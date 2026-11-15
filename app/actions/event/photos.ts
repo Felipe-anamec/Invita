@@ -6,10 +6,11 @@ import { getSession } from "@/lib/session";
 import { logActivity } from "@/lib/activity";
 import { logSafe } from "@/lib/logger";
 import { AddEventPhotoSchema, DeleteEventPhotoSchema } from "@/lib/schemas";
-import { findApprovedGuestByToken } from "./shared";
 import { eventActionMessage } from "./localization";
 
 export async function getEventPhotos(eventId: string, options?: { isVenuePhoto?: boolean }) {
+  const session = await getSession();
+  if (!session) return [];
   const where: { eventId: string; isVenuePhoto?: boolean } = { eventId };
   if (options?.isVenuePhoto !== undefined) {
     where.isVenuePhoto = options.isVenuePhoto;
@@ -40,6 +41,7 @@ export async function addEventPhoto(rawInput: unknown) {
       hostId: true,
       visibility: true,
       status: true,
+      guestsCanAddAlbumPhotos: true,
       coHosts: { select: { userId: true } },
     },
   });
@@ -73,6 +75,8 @@ export async function addEventPhoto(rawInput: unknown) {
     });
     uploaderName = user?.name?.trim() || user?.email || "Host";
     uploaderId = session.userId;
+  } else if (!event.guestsCanAddAlbumPhotos) {
+    return { success: false, error: await eventActionMessage("forbidden") };
   } else if (session) {
     // Authenticated non-host user
     const rsvp = await db.rSVP.findFirst({
@@ -80,29 +84,13 @@ export async function addEventPhoto(rawInput: unknown) {
       select: { id: true, guestName: true, approved: true },
     });
 
-    if (event.visibility === "PRIVATE" && (!rsvp || !rsvp.approved)) {
+    if (!rsvp?.approved) {
       return { success: false, error: await eventActionMessage("forbidden") };
-    }
-
-    if (rsvp) {
-      uploaderName = rsvp.guestName;
-      uploaderId = rsvp.id;
-    } else {
-      const user = await db.user.findUnique({
-        where: { id: session.userId },
-        select: { name: true, email: true },
-      });
-      uploaderName = user?.name?.trim() || user?.email || "Guest";
-      uploaderId = session.userId;
-    }
-  } else {
-    // Guest via editToken
-    const rsvp = await findApprovedGuestByToken(data.guestEditToken, data.eventId);
-    if (!rsvp) {
-      return { success: false, error: await eventActionMessage("unauthorized") };
     }
     uploaderName = rsvp.guestName;
     uploaderId = rsvp.id;
+  } else {
+    return { success: false, error: await eventActionMessage("unauthorized") };
   }
 
   const photo = await db.eventPhoto.create({
@@ -157,11 +145,6 @@ export async function deleteEventPhoto(rawInput: unknown) {
 
   if (!isAuthorized && session && photo.uploaderId === session.userId) {
     isAuthorized = true;
-  } else if (!isAuthorized && data.guestEditToken) {
-    const rsvp = await findApprovedGuestByToken(data.guestEditToken, photo.eventId);
-    if (rsvp && photo.uploaderId === rsvp.id) {
-      isAuthorized = true;
-    }
   }
 
   if (!isAuthorized) {

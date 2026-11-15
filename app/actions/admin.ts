@@ -256,7 +256,7 @@ export async function getSystemConfig() {
   }
 
   if (!configMap.hasOwnProperty("email_from")) {
-    configMap["email_from"] = process.env.EMAIL_FROM ?? "RSVP to Me <noreply@example.com>";
+    configMap["email_from"] = process.env.EMAIL_FROM ?? "Invita <noreply@example.com>";
   }
 
   if (!configMap.hasOwnProperty("smtp_host")) {

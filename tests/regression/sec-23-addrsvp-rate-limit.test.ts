@@ -26,11 +26,19 @@ vi.mock("@/lib/clientIp", () => ({ getClientIp: mockGetClientIp }));
 vi.mock("@/lib/db", () => ({
   db: {
     event: { findUnique: mockEventFindUnique },
-    user: { upsert: vi.fn() },
-    rSVP: { count: vi.fn(), create: vi.fn(), update: vi.fn(), findFirst: vi.fn() },
+    user: { upsert: vi.fn(), findUnique: vi.fn().mockResolvedValue(null) },
+    rSVP: {
+      count: vi.fn(),
+      create: vi.fn(),
+      update: vi.fn(),
+      findFirst: vi.fn(),
+      findMany: vi.fn().mockResolvedValue([]),
+    },
   },
 }));
-vi.mock("@/lib/session", () => ({ getSession: vi.fn() }));
+vi.mock("@/lib/session", () => ({
+  getSession: vi.fn().mockResolvedValue({ userId: "guest-1", email: "guest@example.com" }),
+}));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("next/headers", () => ({
   cookies: vi.fn().mockResolvedValue({ get: vi.fn(), set: vi.fn(), delete: vi.fn() }),
@@ -56,6 +64,7 @@ import { addRSVP } from "@/app/actions/event";
 const validInput = {
   eventId: "evt-1",
   guestName: "Attacker",
+  unitNumber: "305",
   guestEmail: "victim@example.com",
   status: "GOING" as const,
   plusOneCount: 0,

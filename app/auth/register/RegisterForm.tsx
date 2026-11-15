@@ -2,6 +2,7 @@
 import { useTranslations } from "next-intl";
 
 import { useState } from "react";
+import Link from "next/link";
 import { registerHostAction } from "@/app/actions/auth";
 import { AppShell } from "@/components/ui/AppShell";
 import { APP_SHELL } from "@/lib/theme";
@@ -14,11 +15,18 @@ import {
 } from "@/components/ui/AppPrimitives";
 import { useCaptcha } from "@/components/ui/CaptchaProvider";
 
-export default function RegisterForm({ openRegistration }: { openRegistration: boolean }) {
+export default function RegisterForm({
+  openRegistration,
+  initialEmail = "",
+}: {
+  openRegistration: boolean;
+  initialEmail?: string;
+}) {
   const tr = useTranslations("Ui.Auth");
 
   const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(initialEmail);
+  const [unitNumber, setUnitNumber] = useState("");
   const [code, setCode] = useState("");
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -28,11 +36,15 @@ export default function RegisterForm({ openRegistration }: { openRegistration: b
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    if (!/^\d{3,4}$/.test(unitNumber)) {
+      setError("El departamento debe tener 3 o 4 dígitos, sin letras.");
+      return;
+    }
     setLoading(true);
     let result;
     try {
       result = await runWithCaptcha("register", (token) =>
-        registerHostAction(email, name, openRegistration ? "" : code, token)
+        registerHostAction(email, name, openRegistration ? "" : code, unitNumber, token)
       );
     } catch (reason) {
       setLoading(false);
@@ -50,21 +62,10 @@ export default function RegisterForm({ openRegistration }: { openRegistration: b
   return (
     <AppShell center>
       <div style={{ width: "100%", maxWidth: "400px" }}>
-        <div style={{ textAlign: "center", marginBottom: "40px" }}>
-          <h1
-            style={{
-              color: APP_SHELL.textPrimary,
-              fontSize: "28px",
-              fontWeight: 800,
-              marginBottom: "8px",
-            }}
-          >
-            {tr("rsvp")}
-          </h1>
-          <p style={{ color: APP_SHELL.textSecondary, fontSize: "15px" }}>
-            {tr("createAnAccount")}
-          </p>
-        </div>
+        <Link href="/" className="mb-10 flex items-center justify-center gap-2.5 no-underline">
+          <span className="inline-block h-3 w-3 rounded-full bg-[#C45C3E]" />
+          <span className="font-brand text-4xl font-bold tracking-tight text-white">invita</span>
+        </Link>
 
         <AppCard style={{ borderRadius: APP_SHELL.authCardRadius, padding: "32px" }}>
           {submitted ? (
@@ -127,6 +128,29 @@ export default function RegisterForm({ openRegistration }: { openRegistration: b
                   placeholder={tr("youExampleCom")}
                   style={{ padding: "12px 14px", fontSize: "15px" }}
                 />
+              </FormField>
+              <FormField label="Número de departamento">
+                <AppInput
+                  inputMode="numeric"
+                  autoComplete="off"
+                  required
+                  maxLength={4}
+                  value={unitNumber}
+                  onChange={(e) => setUnitNumber(e.target.value.replace(/\D/g, "").slice(0, 4))}
+                  placeholder="305"
+                  aria-label="Número de departamento"
+                  style={{ padding: "12px 14px", fontSize: "15px" }}
+                />
+                <span
+                  style={{
+                    display: "block",
+                    marginTop: "6px",
+                    fontSize: "12px",
+                    color: APP_SHELL.textMuted,
+                  }}
+                >
+                  Solo 3 o 4 dígitos. Por ejemplo, 305 o 1517.
+                </span>
               </FormField>
               {!openRegistration && (
                 <FormField label={tr("inviteCode")}>

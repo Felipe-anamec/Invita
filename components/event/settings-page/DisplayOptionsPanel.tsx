@@ -9,10 +9,17 @@ import type { SettingsPageStyles } from "./styles";
 import { Label, Section, Toggle } from "./ui";
 import { GuestRsvpDisplaySettings } from "./GuestRsvpDisplaySettings";
 import type { GuestRsvpDisplayFields } from "@/lib/guestRsvpDisplay";
+import { DEFAULT_COMMUNITY_NOTICE } from "@/lib/community-notice";
 
 export function DisplayOptionsPanel({
   commentsEnabled,
   setCommentsEnabled,
+  guestsCanAddAlbumPhotos,
+  setGuestsCanAddAlbumPhotos,
+  communityNoticeEnabled,
+  setCommunityNoticeEnabled,
+  communityNotice,
+  setCommunityNotice,
   guestSharingEnabled,
   setGuestSharingEnabled,
   guestListVis,
@@ -37,6 +44,12 @@ export function DisplayOptionsPanel({
 }: {
   commentsEnabled: boolean;
   setCommentsEnabled: React.Dispatch<React.SetStateAction<boolean>>;
+  guestsCanAddAlbumPhotos: boolean;
+  setGuestsCanAddAlbumPhotos: React.Dispatch<React.SetStateAction<boolean>>;
+  communityNoticeEnabled: boolean;
+  setCommunityNoticeEnabled: React.Dispatch<React.SetStateAction<boolean>>;
+  communityNotice: string;
+  setCommunityNotice: React.Dispatch<React.SetStateAction<string>>;
   guestSharingEnabled: boolean;
   setGuestSharingEnabled: React.Dispatch<React.SetStateAction<boolean>>;
   guestListVis: EventInput["guestListVis"];
@@ -279,6 +292,57 @@ export function DisplayOptionsPanel({
         }}
         t={t}
       />
+
+      <Toggle
+        label={translate("allowGuestAlbumPhotos")}
+        value={guestsCanAddAlbumPhotos}
+        onChange={(val) => {
+          setGuestsCanAddAlbumPhotos(val);
+          triggerSaveSettings({ guestsCanAddAlbumPhotos: val });
+        }}
+        t={t}
+      />
+
+      <Toggle
+        label={translate("communityNotice")}
+        value={communityNoticeEnabled}
+        onChange={(val) => {
+          const text = communityNotice.trim() || DEFAULT_COMMUNITY_NOTICE;
+          setCommunityNoticeEnabled(val);
+          if (val) setCommunityNotice(text);
+          triggerSaveSettings(
+            val
+              ? { communityNoticeEnabled: true, communityNotice: text }
+              : { communityNoticeEnabled: false }
+          );
+        }}
+        t={t}
+      />
+      {communityNoticeEnabled && (
+        <textarea
+          value={communityNotice}
+          rows={4}
+          onChange={(event) => setCommunityNotice(event.target.value)}
+          onBlur={() =>
+            triggerSaveSettings({
+              communityNotice: communityNotice.trim() || DEFAULT_COMMUNITY_NOTICE,
+            })
+          }
+          style={{
+            width: "100%",
+            boxSizing: "border-box",
+            margin: "0 0 16px",
+            padding: "10px 14px",
+            borderRadius: "10px",
+            border: `1px solid ${t.inputBorder}`,
+            background: t.inputBg,
+            color: t.textPrimary,
+            font: "inherit",
+            fontSize: "14px",
+            resize: "vertical",
+          }}
+        />
+      )}
 
       <Toggle
         label={translate("allowGuestSharingCopyLinkQr")}

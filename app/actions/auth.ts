@@ -59,14 +59,11 @@ export async function sendMagicLinkAction(
   const isPhone = looksLikePhone(identifier);
   const link = await createMagicLink(identifier, redirect);
 
-  // SEC-40: never reveal whether an account exists. When createMagicLink returns
-  // null (no user for this identifier) we send nothing but return the SAME
-  // success response as a real send — otherwise the sign-in screen renders a
-  // distinct "sign-in failed" state for unknown identifiers, letting an attacker
-  // enumerate registered emails/phones. This refines SEC-14a, which unified the
-  // error CODE but still branched success vs. failure on account existence.
+  // A missing account used to return the same success as a real send, so the
+  // screen said the mail was on its way. That hid the next step. Tell the
+  // person the account does not exist and let them create one. Still send nothing.
   if (!link) {
-    return { success: true };
+    return { success: false, error: "account_missing" };
   }
 
   const recipient = await db.user.findUnique({
@@ -98,6 +95,7 @@ export async function registerHostAction(
   rawEmail: string,
   rawName: string,
   rawInviteCode: string,
+  rawUnitNumber: string,
   captchaToken?: string | null
 ): Promise<{ success: boolean; error?: string }> {
   const t = await getRequestTranslator();
@@ -105,13 +103,14 @@ export async function registerHostAction(
   const parseResult = RegisterHostSchema.safeParse({
     email: rawEmail,
     name: rawName,
+    unitNumber: rawUnitNumber,
     inviteCode: rawInviteCode,
   });
   if (!parseResult.success) {
     return { success: false, error: t("Ui.Errors.Auth.invalidRegistration") };
   }
 
-  const { email, name, inviteCode } = parseResult.data;
+  const { email, name, inviteCode, unitNumber } = parseResult.data;
   await assertCaptcha("register", captchaToken);
   const ip = await getClientIp();
 
@@ -129,7 +128,7 @@ export async function registerHostAction(
     return { success: false, error: t("Ui.Errors.Auth.inviteRequired") };
   }
 
-  const result = await registerParticipant(email, name, inviteCode ?? "");
+  const result = await registerParticipant(email, name, inviteCode ?? "", unitNumber);
 
   if (result.success) {
     const link = await createMagicLink(email);

@@ -173,7 +173,7 @@ type WorkerMailOpts = {
 async function resolveEmailConfig() {
   const configMap = await getSystemConfigMap();
 
-  const from = configMap.email_from || process.env.EMAIL_FROM || "RSVP to Me <noreply@example.com>";
+  const from = configMap.email_from || process.env.EMAIL_FROM || "Invita <noreply@example.com>";
 
   let provider = configMap.email_provider;
   if (!provider) {

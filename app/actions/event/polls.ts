@@ -116,9 +116,9 @@ export async function castVote(
   const isCohost = poll.event.coHosts.some((ch) => ch.userId === session?.userId);
   const isHost = isOwner || isCohost;
 
+  if (!session) throw new Error(await eventActionMessage("unauthorized"));
   if (!isHost) {
-    // SEC-24: authorize by secret editToken; the voter name is the RSVP's,
-    // never the client-supplied one (both rsvpId and guestName are public).
+    // The voter name is the RSVP's, never the client-supplied one.
     const rsvp = await findApprovedGuestByToken(guestEditToken, poll.eventId);
     if (!rsvp) throw new Error(await eventActionMessage("voteRsvpRequired"));
     voterName = rsvp.guestName;
@@ -212,6 +212,7 @@ export async function addPollOption(
   const isCohost = poll.event.coHosts.some((ch) => ch.userId === session?.userId);
   const isHost = isOwner || isCohost;
 
+  if (!session) throw new Error(await eventActionMessage("unauthorized"));
   if (!isHost) {
     if (!poll.allowGuestsToAdd) throw new Error(await eventActionMessage("guestOptionsDisabled"));
     // SEC-24: authorize by secret editToken; the creator name is the RSVP's.

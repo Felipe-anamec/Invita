@@ -168,6 +168,10 @@
   box-shadow: 0 4px 14px rgba(196, 92, 62, 0.3);
 }
 
+a.submit {
+  text-decoration: none;
+}
+
 .submit:disabled {
   opacity: 0.55;
   cursor: default;
@@ -250,6 +254,17 @@ button.link {
 .note strong {
   color: #ffffff;
   font-weight: 600;
+}
+
+.here {
+  color: #ffffff;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.here:hover {
+  color: #f3c4b6;
 }
 
 @media (max-width: 520px) {

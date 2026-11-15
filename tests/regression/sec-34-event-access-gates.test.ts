@@ -69,26 +69,24 @@ beforeEach(() => {
 });
 
 describe("SEC-34: resolveEventAccess denies anonymous access to gated events", () => {
-  it("blocks an anonymous visitor from a PRIVATE event with no password", async () => {
+  it("asks an anonymous visitor to sign in before a PRIVATE event", async () => {
     const { decision, isHost } = await resolveEventAccess(ev(), SLUG);
-    expect(decision).toBe("private-blocked");
+    expect(decision).toBe("login");
     expect(isHost).toBe(false);
   });
 
-  it("offers the password form on a PRIVATE event that has a password", async () => {
+  it("asks an anonymous visitor to sign in before a password form", async () => {
     const { decision } = await resolveEventAccess(ev({ passwordHash: "hash" }), SLUG);
-    expect(decision).toBe("password");
+    expect(decision).toBe("login");
   });
 
-  it("offers the password form on a non-private password-protected event", async () => {
-    const { decision } = await resolveEventAccess(
-      ev({ visibility: "PUBLIC", passwordHash: "hash" }),
-      SLUG
-    );
-    expect(decision).toBe("password");
+  it("asks an anonymous visitor to sign in on a public event", async () => {
+    const { decision } = await resolveEventAccess(ev({ visibility: "PUBLIC" }), SLUG);
+    expect(decision).toBe("login");
   });
 
-  it("grants a plain public event with no password", async () => {
+  it("grants a signed-in user on a plain public event", async () => {
+    asUser(GUEST_ID, "GUEST");
     const { decision } = await resolveEventAccess(ev({ visibility: "PUBLIC" }), SLUG);
     expect(decision).toBe("granted");
   });
@@ -115,8 +113,9 @@ describe("SEC-34: resolveEventAccess grants legitimate access paths", () => {
     expect((await resolveEventAccess(ev(), SLUG)).decision).toBe("private-blocked");
   });
 
-  it("grants a valid RSVP token holder", async () => {
-    mockRsvpFindFirst.mockResolvedValue({ id: "rsvp-9" }); // hasValidToken lookup
+  it("grants a signed-in visitor with a valid RSVP token", async () => {
+    asUser(GUEST_ID, "GUEST");
+    mockRsvpFindFirst.mockResolvedValue({ id: "rsvp-9" });
     const { decision } = await resolveEventAccess(ev(), SLUG, { token: "tok-123" });
     expect(decision).toBe("granted");
   });
@@ -137,7 +136,8 @@ describe("SEC-34: resolveEventAccess grants legitimate access paths", () => {
     expect(isLoggedInGuest).toBe(true);
   });
 
-  it("grants a visitor holding the signed unlock cookie", async () => {
+  it("grants a signed-in visitor holding the signed unlock cookie", async () => {
+    asUser(GUEST_ID, "GUEST");
     mockCookieGet.mockImplementation((name: string) =>
       name === `rsvp-unlocked-${SLUG}` ? { value: getUnlockSignature(SLUG) } : undefined
     );
@@ -146,6 +146,7 @@ describe("SEC-34: resolveEventAccess grants legitimate access paths", () => {
   });
 
   it("does not grant on a forged unlock cookie", async () => {
+    asUser(GUEST_ID, "GUEST");
     mockCookieGet.mockImplementation((name: string) =>
       name === `rsvp-unlocked-${SLUG}` ? { value: "not-the-signature" } : undefined
     );

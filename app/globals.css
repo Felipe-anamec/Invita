@@ -20,8 +20,9 @@
   --color-muted: var(--muted);
   --color-line: var(--line);
   --color-signal: var(--signal);
-  --font-display: var(--font-display), "Bricolage Grotesque", sans-serif;
-  --font-sans: var(--font-sans), "Instrument Sans", sans-serif;
+  --font-sans: var(--font-sans), "Plus Jakarta Sans", sans-serif;
+  --font-display: var(--font-sans), "Plus Jakarta Sans", sans-serif;
+  --font-brand: var(--font-brand), "Bricolage Grotesque", sans-serif;
   --font-mono: var(--font-mono), monospace;
 }
 
@@ -35,6 +36,20 @@ body {
 h1 {
   font-family: var(--font-playfair), Georgia, serif;
   letter-spacing: -0.02em;
+}
+
+h1.font-sans,
+h1.font-display,
+h2.font-display,
+h3.font-display {
+  font-family: var(--font-sans), "Plus Jakarta Sans", sans-serif;
+}
+
+.font-accent {
+  font-family: var(--font-playfair), Georgia, serif;
+  font-style: italic;
+  font-weight: 600;
+  color: #ead9cd;
 }
 
 /* ── Invita Desktop-First Architectural Utilities ──────────────────────────── */

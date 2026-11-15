@@ -15,6 +15,7 @@ import { AddRsvpSchema } from "@/lib/schemas";
 const base = {
   eventId: "evt-1",
   guestName: "Alice",
+  unitNumber: "305",
   status: "GOING" as const,
   plusOneCount: 0,
 };

@@ -321,7 +321,8 @@ export async function registerHost(
 export async function registerParticipant(
   email: string,
   name: string,
-  inviteCode: string
+  inviteCode: string,
+  unitNumber: string
 ): Promise<{ success: boolean; error?: string }> {
   const t = await getRequestTranslator();
   const normalizedEmail = email.toLowerCase().trim();
@@ -351,14 +352,20 @@ export async function registerParticipant(
       const validCode = await inviteIsValid();
       if (!validCode) return { success: false, error: t("Ui.Errors.Auth.invalidInvite") };
       await db.$transaction([
-        db.user.update({ where: { id: existing.id }, data: { name, role: "GUEST" } }),
+        db.user.update({
+          where: { id: existing.id },
+          data: { name, role: "GUEST", ...(existing.unitNumber ? {} : { unitNumber }) },
+        }),
         db.hostInviteCode.update({
           where: { id: validCode.id },
           data: { uses: { increment: 1 } },
         }),
       ]);
     } else {
-      await db.user.update({ where: { id: existing.id }, data: { name, role: "GUEST" } });
+      await db.user.update({
+        where: { id: existing.id },
+        data: { name, role: "GUEST", ...(existing.unitNumber ? {} : { unitNumber }) },
+      });
     }
     await linkRsvpsToUser(existing.id);
     return { success: true };
@@ -368,7 +375,7 @@ export async function registerParticipant(
     const validCode = await inviteIsValid();
     if (!validCode) return { success: false, error: t("Ui.Errors.Auth.invalidInvite") };
     const [created] = await db.$transaction([
-      db.user.create({ data: { email: normalizedEmail, name, role: "GUEST" } }),
+      db.user.create({ data: { email: normalizedEmail, name, role: "GUEST", unitNumber } }),
       db.hostInviteCode.update({
         where: { id: validCode.id },
         data: { uses: { increment: 1 } },
@@ -379,7 +386,7 @@ export async function registerParticipant(
   }
 
   const created = await db.user.create({
-    data: { email: normalizedEmail, name, role: "GUEST" },
+    data: { email: normalizedEmail, name, role: "GUEST", unitNumber },
   });
   await linkRsvpsToUser(created.id);
   return { success: true };

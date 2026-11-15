@@ -4,8 +4,8 @@ import ProfileClient from "./ProfileClient";
 import { getChannelConfig } from "@/lib/config";
 
 export const metadata = {
-  title: "Profile Settings | RSVP",
-  description: "Manage your RSVP account and notification preferences.",
+  title: "Ajustes del perfil",
+  description: "Gestiona tu cuenta de Invita.",
 };
 
 export default async function ProfilePage() {

@@ -18,6 +18,7 @@ import {
   Sparkles,
   MessageSquare,
   MoreHorizontal,
+  Camera,
 } from "lucide-react";
 import { APP_SHELL } from "@/lib/theme";
 import { appCardStyle } from "@/components/ui/AppPrimitives";
@@ -42,6 +43,7 @@ export interface DashboardGridItem {
   host?: { name: string | null; email: string | null; avatarUrl: string | null } | null;
   coHosts?: { id: string; name: string | null; email: string | null; avatarUrl: string | null }[];
   commentCount: number;
+  photoCount: number;
   isInvite: boolean;
   userRsvpStatus?: string;
   userRsvpEditToken?: string;
@@ -59,6 +61,7 @@ export interface CoHostProfile {
 interface DashboardClientProps {
   initialEvents: DashboardEvent[];
   initialInvites: DashboardInvite[];
+  initialPublicEvents?: DashboardEvent[];
   recentActivities: DashboardActivity[];
   userName: string;
   userRole: "GUEST" | "HOST" | "ADMIN";
@@ -68,6 +71,7 @@ interface DashboardClientProps {
 export function DashboardClient({
   initialEvents,
   initialInvites,
+  initialPublicEvents = [],
   recentActivities,
   userName,
   userRole,
@@ -138,6 +142,13 @@ export function DashboardClient({
     isInvite: true,
   }));
 
+  const publicListings = initialPublicEvents.map((e) => ({
+    ...e,
+    isInvite: true,
+    userRsvpStatus: undefined,
+    userRsvpEditToken: undefined,
+  }));
+
   // Helper to close dropdown when clicking outside
   const dropdownRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -156,6 +167,7 @@ export function DashboardClient({
   const upcomingItems = [
     ...hostedOrCohosted.filter((e) => new Date(e.startAt) >= now),
     ...guestInvites.filter((i) => new Date(i.startAt) >= now),
+    ...publicListings.filter((e) => new Date(e.startAt) >= now),
   ].sort((a, b) => new Date(a.startAt).getTime() - new Date(b.startAt).getTime());
 
   const hostingItems = hostedOrCohosted.sort(
@@ -176,6 +188,7 @@ export function DashboardClient({
   const pastItems = [
     ...hostedOrCohosted.filter((e) => new Date(e.startAt) < now),
     ...guestInvites.filter((i) => new Date(i.startAt) < now),
+    ...publicListings.filter((e) => new Date(e.startAt) < now),
   ].sort((a, b) => new Date(b.startAt).getTime() - new Date(a.startAt).getTime()); // newest past first
 
   // Select items based on active pill
@@ -279,8 +292,11 @@ export function DashboardClient({
 
       {/* 1. Header greeting */}
       <div style={{ marginBottom: "36px" }}>
-        <h1 className="font-display font-bold text-3xl md:text-4xl text-[var(--ink)] tracking-tight mb-2">
-          {tr("welcome", { name: userName })}
+        <h1 className="font-sans font-bold text-3xl md:text-4xl text-[var(--ink)] tracking-tight mb-2">
+          {tr.rich("welcome", {
+            name: userName,
+            accent: (chunks) => <span className="font-accent">{chunks}</span>,
+          })}
         </h1>
         <p className="font-sans text-sm md:text-base text-[var(--muted)] m-0">
           {counts.upcoming === 0 ? (
@@ -847,7 +863,7 @@ function PillTab({ filter, active, label, count, onClick }: PillTabProps) {
       onClick={() => onClick(filter)}
       className={`inline-flex items-center gap-2 px-3.5 py-1.5 text-xs font-sans font-semibold rounded-lg border transition-all ${
         isActive
-          ? "bg-[var(--ink)] text-white border-[var(--ink)] shadow-2xs"
+          ? "bg-[var(--ink)] text-[var(--ground)] border-[var(--ink)] shadow-2xs"
           : "bg-[var(--paper)] text-[var(--muted)] border-[var(--line)] hover:text-[var(--ink)] hover:bg-white/5"
       }`}
     >
@@ -882,9 +898,6 @@ function EventCard({
   dropdownRef,
 }: EventCardProps) {
   const tr = useTranslations("Ui.Dashboard");
-  const locale = useLocale();
-
-  const accent = item.theme?.accentColor ?? APP_SHELL.accent;
   const coverUrl = item.theme?.coverImageUrl;
   const isInvite = item.isInvite;
 
@@ -1026,22 +1039,15 @@ function EventCard({
 
         {/* Hosted By & Avatars */}
         <div style={{ display: "flex", alignItems: "center", marginTop: "4px", gap: "6px" }}>
-          <span style={{ color: APP_SHELL.textSecondary, fontSize: "11px" }}>{tr("hostedBy")}</span>
-          <div style={{ display: "flex", alignItems: "center" }}>
-            {/* Host avatar */}
-            <AvatarBubble name={hostName} avatarUrl={item.host?.avatarUrl} accentColor={accent} />
-            {/* Co-hosts avatars */}
-            {item.coHosts &&
-              item.coHosts.map((ch: CoHostProfile) => (
-                <AvatarBubble
-                  key={ch.id}
-                  name={ch.name || ch.email?.split("@")[0] || tr("cohostFallback")}
-                  avatarUrl={ch.avatarUrl}
-                  accentColor={accent}
-                  isSibling
-                />
-              ))}
-          </div>
+          <span style={{ color: APP_SHELL.textSecondary, fontSize: "11px" }}>
+            {tr("hostedBy")}{" "}
+            {[
+              hostName,
+              ...(item.coHosts ?? []).map(
+                (ch: CoHostProfile) => ch.name || ch.email?.split("@")[0] || tr("cohostFallback")
+              ),
+            ].join(", ")}
+          </span>
         </div>
 
         {/* Comment count and Stats subtext */}
@@ -1063,31 +1069,11 @@ function EventCard({
               <span>{item.commentCount}</span>
             </div>
           )}
-          {item.rsvpDeadline &&
-            (() => {
-              const deadline = new Date(item.rsvpDeadline);
-              const now = new Date();
-              const hasPassed = deadline < now;
-              const formatted = deadline.toLocaleDateString(locale, {
-                month: "short",
-                day: "numeric",
-              });
-              return (
-                <div
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: "3px",
-                    color: hasPassed ? "#ef4444" : APP_SHELL.textTertiary,
-                    fontWeight: hasPassed ? 700 : 500,
-                  }}
-                >
-                  <span>·</span>
-                  <Clock size={10} />
-                  <span>{hasPassed ? tr("rsvpsClosed") : tr("rsvpsBy", { date: formatted })}</span>
-                </div>
-              );
-            })()}
+          <div style={{ display: "flex", alignItems: "center", gap: "3px" }}>
+            <span>·</span>
+            <Camera size={10} />
+            <span>{tr("photoMessage", { value0: item.photoCount ?? 0 })}</span>
+          </div>
         </div>
       </div>
     </div>
@@ -1122,52 +1108,5 @@ function DropdownLink({ href, children }: { href: string; children: React.ReactN
     >
       {children}
     </Link>
-  );
-}
-
-// ──────────────────────────────────────────────
-// Helper Component: AvatarBubble
-// ──────────────────────────────────────────────
-function AvatarBubble({
-  name,
-  avatarUrl,
-  accentColor,
-  isSibling,
-}: {
-  name: string;
-  avatarUrl: string | null | undefined;
-  accentColor: string;
-  isSibling?: boolean;
-}) {
-  const initial = name ? name.charAt(0).toUpperCase() : "?";
-  return (
-    <div
-      title={name}
-      style={{
-        width: "18px",
-        height: "18px",
-        borderRadius: "50%",
-        background: avatarUrl
-          ? "transparent"
-          : `rgba(${parseInt(accentColor.slice(1, 3), 16)}, ${parseInt(accentColor.slice(3, 5), 16)}, ${parseInt(accentColor.slice(5, 7), 16)}, 0.3)`,
-        border: "1.5px solid #09090b",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        fontSize: "8px",
-        fontWeight: 800,
-        color: "#fff",
-        marginLeft: isSibling ? "-5px" : "0",
-        overflow: "hidden",
-        position: "relative",
-        flexShrink: 0,
-      }}
-    >
-      {avatarUrl ? (
-        <Image src={avatarUrl} alt={name} fill sizes="18px" style={{ objectFit: "cover" }} />
-      ) : (
-        initial
-      )}
-    </div>
   );
 }

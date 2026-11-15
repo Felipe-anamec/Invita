@@ -24,6 +24,7 @@ export type EventData = Partial<GuestRsvpDisplayFields> & {
   locationAddress: string | null;
   virtualUrl: string | null;
   commentsEnabled: boolean;
+  guestsCanAddAlbumPhotos: boolean;
   plusOneAllowed: boolean;
   plusOneMax: number;
   plusOneNamesRequired: boolean;
@@ -64,10 +65,12 @@ export type EventData = Partial<GuestRsvpDisplayFields> & {
   rsvps: {
     id: string;
     guestName: string;
+    unitNumber?: string | null;
     status: "GOING" | "MAYBE" | "NO";
     plusOneCount: number;
     feeLabel?: string | null;
     feeAmount?: number | null;
+    feeCounts?: unknown;
     plusOneGuests?: { feeLabel: string | null; feeAmount: number | null }[];
     note: string | null;
     createdAt: Date;
@@ -81,7 +84,9 @@ export type EventData = Partial<GuestRsvpDisplayFields> & {
     uploaderId: string | null;
     isVenuePhoto: boolean;
     createdAt: Date;
+    comments?: EventData["comments"];
   }[];
+  albumComments?: EventData["comments"];
   comments: {
     id: string;
     guestName: string;

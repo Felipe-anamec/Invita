@@ -71,6 +71,9 @@ export type EventInput = Partial<GuestRsvpDisplayFields> & {
   hostId: string;
   host: { id: string; name: string | null; email: string };
   commentsEnabled: boolean;
+  guestsCanAddAlbumPhotos: boolean;
+  communityNoticeEnabled: boolean;
+  communityNotice: string | null;
   plusOneAllowed: boolean;
   plusOneMax: number;
   plusOneNamesRequired: boolean;
@@ -135,6 +138,9 @@ export interface SettingsOverrides extends Partial<GuestRsvpDisplayFields> {
   showTimestamps?: boolean;
   password?: string | null;
   guestSharingEnabled?: boolean;
+  guestsCanAddAlbumPhotos?: boolean;
+  communityNoticeEnabled?: boolean;
+  communityNotice?: string | null;
   guestsCanInvite?: boolean;
   hostDisplayName?: string | null;
   hostAlertEmail?: boolean;
